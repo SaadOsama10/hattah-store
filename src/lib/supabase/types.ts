@@ -85,6 +85,18 @@ export interface SaleWithItems {
   sale_items: SaleItemRow[];
 }
 
+// Amounts we owe (admin only). Never part of sales, purchases, profit or stock value.
+export interface DebtRow {
+  id: string;
+  name: string;
+  amount: number;
+  debt_date: string; // "YYYY-MM-DD"
+  notes: string | null;
+  status: "open" | "paid";
+  paid_at: string | null;
+  created_at: string;
+}
+
 export interface ProductImageRow {
   id: string;
   product_id: string;
