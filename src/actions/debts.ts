@@ -4,16 +4,17 @@ import { assertAdminSession } from "@/lib/admin-auth";
 import { getServiceSupabaseClient } from "@/lib/supabase/service";
 import type { DebtRow } from "@/lib/supabase/types";
 
-/** Amounts we owe. Kept in their own table so they never feed the sales,
- * purchases, profit or stock totals. Admin-session gated, service role only. */
+/** Running ledger of amounts we owe: each row is an independent entry
+ * (increase = +, payment = −, legacy = old closed history, not counted).
+ * Balance per person = Σ increases − Σ payments. Kept in their own table so
+ * they never feed the sales, purchases, profit or stock totals. */
 export async function listDebts(): Promise<DebtRow[]> {
   await assertAdminSession();
   const { data, error } = await getServiceSupabaseClient()
     .from("debts")
     .select("*")
-    .order("status", { ascending: false })
-    .order("debt_date", { ascending: false })
-    .order("created_at", { ascending: false });
+    .order("debt_date", { ascending: true })
+    .order("created_at", { ascending: true });
   if (error) throw new Error(error.message);
   return (data ?? []) as DebtRow[];
 }
@@ -25,28 +26,36 @@ export interface DebtInput {
   notes: string;
 }
 
-export async function createDebt(input: DebtInput): Promise<void> {
-  await assertAdminSession();
+function validate(input: DebtInput) {
   const name = input.name.trim();
   if (!name) throw new Error("الاسم مطلوب");
   if (!Number.isFinite(input.amount) || input.amount <= 0) throw new Error("مبلغ غير صالح");
   if (!input.debt_date) throw new Error("التاريخ مطلوب");
-  const { error } = await getServiceSupabaseClient().from("debts").insert({
-    name,
-    amount: input.amount,
-    debt_date: input.debt_date,
-    notes: input.notes.trim() || null,
-  });
-  if (error) throw new Error(error.message);
+  return { name, amount: input.amount, debt_date: input.debt_date, notes: input.notes.trim() || null };
 }
 
-/** "تسديد": the row stays as history, marked paid, and stops counting as owed. */
-export async function settleDebt(id: string): Promise<void> {
+export async function createDebt(input: DebtInput): Promise<void> {
   await assertAdminSession();
   const { error } = await getServiceSupabaseClient()
     .from("debts")
-    .update({ status: "paid", paid_at: new Date().toISOString() })
-    .eq("id", id)
-    .eq("status", "open");
+    .insert({ ...validate(input), kind: "increase" });
+  if (error) throw new Error(error.message);
+}
+
+/** A payment is its own entry, never tied to or closing a particular increase. */
+export async function createPayment(input: DebtInput): Promise<void> {
+  await assertAdminSession();
+  const row = validate(input);
+  const supabase = getServiceSupabaseClient();
+  const { data, error: readError } = await supabase.from("debts").select("amount, kind").eq("name", row.name);
+  if (readError) throw new Error(readError.message);
+  const balance = (data ?? []).reduce(
+    (sum, d) => sum + (d.kind === "increase" ? Number(d.amount) : d.kind === "payment" ? -Number(d.amount) : 0),
+    0
+  );
+  if (row.amount > balance) throw new Error("الدفعة أكبر من الرصيد المستحق");
+  const { error } = await supabase
+    .from("debts")
+    .insert({ ...row, kind: "payment", status: "paid", paid_at: `${row.debt_date}T12:00:00+00:00` });
   if (error) throw new Error(error.message);
 }

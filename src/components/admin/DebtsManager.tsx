@@ -1,28 +1,55 @@
 "use client";
 
 import { useMemo, useState, useTransition } from "react";
-import { CheckCircle2, Plus, X } from "lucide-react";
+import { Plus, Wallet, X } from "lucide-react";
 import { useRouter } from "@/i18n/navigation";
 import { Button } from "@/components/ui/Button";
-import { createDebt, settleDebt } from "@/actions/debts";
+import { createDebt, createPayment } from "@/actions/debts";
 import type { DebtRow } from "@/lib/supabase/types";
 
 const money = (n: number) => `₺ ${n.toLocaleString()}`;
 const inputCls =
   "w-full rounded-lg border border-cream/15 bg-bg-primary px-3 py-2 font-inter text-sm text-cream outline-none focus:border-terracotta";
 
+type Mode = "debt" | "payment";
 interface FormState {
+  mode: Mode;
   name: string;
   amount: string;
   debt_date: string;
   notes: string;
 }
-const emptyForm = (): FormState => ({
-  name: "",
+const emptyForm = (mode: Mode, name = ""): FormState => ({
+  mode,
+  name,
   amount: "",
   debt_date: new Date().toISOString().slice(0, 10),
   notes: "",
 });
+
+interface Person {
+  name: string;
+  /** Ledger entries newest first, each with the balance right after it. */
+  entries: { row: DebtRow; balance: number }[];
+  balance: number;
+}
+
+/** Ledger: balance = Σ increases − Σ payments; entries are independent. Legacy rows are history only. */
+function buildPeople(debts: DebtRow[]): Person[] {
+  const byName = new Map<string, DebtRow[]>();
+  for (const d of debts) {
+    if (d.kind === "legacy") continue;
+    byName.set(d.name, [...(byName.get(d.name) ?? []), d]);
+  }
+  return [...byName].map(([name, rows]) => {
+    let balance = 0;
+    const entries = rows.map((row) => {
+      balance += (row.kind === "payment" ? -1 : 1) * Number(row.amount);
+      return { row, balance };
+    });
+    return { name, entries: entries.reverse(), balance };
+  });
+}
 
 export function DebtsManager({ debts }: { debts: DebtRow[] }) {
   const router = useRouter();
@@ -30,20 +57,22 @@ export function DebtsManager({ debts }: { debts: DebtRow[] }) {
   const [error, setError] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
 
-  const open = useMemo(() => debts.filter((d) => d.status === "open"), [debts]);
-  const paid = useMemo(() => debts.filter((d) => d.status === "paid"), [debts]);
-  const totalOwed = open.reduce((sum, d) => sum + Number(d.amount), 0);
+  const people = useMemo(() => buildPeople(debts), [debts]);
+  const legacy = useMemo(() => debts.filter((d) => d.kind === "legacy"), [debts]);
+  const totalOwed = people.reduce((sum, p) => sum + p.balance, 0);
 
   function save() {
     if (!form) return;
     startTransition(async () => {
       try {
-        await createDebt({
+        const input = {
           name: form.name,
           amount: Number(form.amount),
           debt_date: form.debt_date,
           notes: form.notes,
-        });
+        };
+        if (form.mode === "payment") await createPayment(input);
+        else await createDebt(input);
         setForm(null);
         router.refresh();
       } catch (e) {
@@ -52,12 +81,9 @@ export function DebtsManager({ debts }: { debts: DebtRow[] }) {
     });
   }
 
-  function settle(d: DebtRow) {
-    if (!window.confirm(`تسديد دين «${d.name}» (${money(Number(d.amount))})؟`)) return;
-    startTransition(async () => {
-      await settleDebt(d.id);
-      router.refresh();
-    });
+  function openForm(mode: Mode, name = "") {
+    setError(null);
+    setForm(emptyForm(mode, name));
   }
 
   return (
@@ -69,42 +95,58 @@ export function DebtsManager({ debts }: { debts: DebtRow[] }) {
             المستحق علينا <b className="text-terracotta">{money(totalOwed)}</b> · لا تدخل في المبيعات ولا الأرباح ولا المشتريات
           </p>
         </div>
-        <Button onClick={() => { setError(null); setForm(emptyForm()); }}>
+        <Button onClick={() => openForm("debt")}>
           <Plus size={16} /> دين جديد
         </Button>
       </div>
 
-      {open.length === 0 && (
-        <p className="py-12 text-center font-inter text-cream-secondary">ما في ديون مستحقة علينا.</p>
+      {people.length === 0 && (
+        <p className="py-12 text-center font-inter text-cream-secondary">ما في ديون مسجّلة.</p>
       )}
 
-      {open.length > 0 && (
-        <section className="rounded-xl border border-cream/10 bg-bg-secondary/40">
+      {people.map((p) => (
+        <section key={p.name} className="mb-6 rounded-xl border border-cream/10 bg-bg-secondary/40">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-cream/10 px-4 py-3">
+            <div>
+              <p className="font-inter text-sm text-cream">{p.name}</p>
+              <p className="font-inter text-xs text-cream-secondary">
+                الرصيد المستحق <b className={p.balance > 0 ? "text-terracotta" : "text-cream"}>{money(p.balance)}</b>
+              </p>
+            </div>
+            <Button variant="ghost" onClick={() => openForm("payment", p.name)} disabled={isPending}>
+              <Wallet size={15} /> تسجيل دفعة
+            </Button>
+          </div>
           <ul className="divide-y divide-cream/10">
-            {open.map((d) => (
-              <li key={d.id} className="flex items-start justify-between gap-3 px-4 py-3">
-                <div className="min-w-0">
-                  <p className="font-inter text-sm text-cream">{d.name}</p>
-                  <p className="mt-0.5 font-inter text-xs text-cream-secondary/70" dir="ltr">{d.debt_date}</p>
-                  {d.notes && <p className="mt-1 font-inter text-xs text-cream-secondary/70">{d.notes}</p>}
-                </div>
-                <div className="flex shrink-0 items-center gap-3">
-                  <span className="font-inter text-sm text-terracotta">{money(Number(d.amount))}</span>
-                  <Button variant="ghost" onClick={() => settle(d)} disabled={isPending}>
-                    <CheckCircle2 size={15} /> تسديد
-                  </Button>
-                </div>
-              </li>
-            ))}
+            {p.entries.map(({ row, balance }) => {
+              const pay = row.kind === "payment";
+              return (
+                <li key={row.id} className="flex items-start justify-between gap-3 px-4 py-3">
+                  <div className="min-w-0">
+                    <p className="font-inter text-xs text-cream-secondary/70" dir="ltr">{row.debt_date}</p>
+                    <p className="mt-0.5 font-inter text-sm text-cream">{pay ? "دفعة" : "زيادة"}</p>
+                    {row.notes && <p className="mt-1 font-inter text-xs text-cream-secondary/70">{row.notes}</p>}
+                  </div>
+                  <div className="shrink-0 text-left">
+                    <p className={`font-inter text-sm ${pay ? "text-green-500" : "text-terracotta"}`} dir="ltr">
+                      {pay ? "−" : "+"}{money(Number(row.amount))}
+                    </p>
+                    <p className="mt-0.5 font-inter text-xs text-cream-secondary/70">الرصيد {money(balance)}</p>
+                  </div>
+                </li>
+              );
+            })}
           </ul>
         </section>
-      )}
+      ))}
 
-      {paid.length > 0 && (
-        <section className="mt-8">
-          <h2 className="mb-2 font-inter text-xs uppercase tracking-widest text-cream-secondary/60">ديون مُسدَّدة</h2>
-          <ul className="divide-y divide-cream/10 rounded-xl border border-cream/10 opacity-70">
-            {paid.map((d) => (
+      {legacy.length > 0 && (
+        <details className="mt-8">
+          <summary className="cursor-pointer font-inter text-xs uppercase tracking-widest text-cream-secondary/60">
+            أرشيف قديم (مسدَّد قبل الدفتر، لا يدخل بالحساب)
+          </summary>
+          <ul className="mt-2 divide-y divide-cream/10 rounded-xl border border-cream/10 opacity-70">
+            {legacy.map((d) => (
               <li key={d.id} className="flex items-center justify-between gap-3 px-4 py-3">
                 <div className="min-w-0">
                   <p className="font-inter text-sm text-cream">{d.name}</p>
@@ -116,19 +158,24 @@ export function DebtsManager({ debts }: { debts: DebtRow[] }) {
               </li>
             ))}
           </ul>
-        </section>
+        </details>
       )}
 
       {form && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4">
           <div className="w-full max-w-md rounded-xl border border-cream/15 bg-bg-primary p-5">
             <div className="mb-4 flex items-center justify-between">
-              <h2 className="font-playfair text-lg text-cream">دين جديد</h2>
+              <h2 className="font-playfair text-lg text-cream">{form.mode === "payment" ? "تسجيل دفعة" : "دين جديد"}</h2>
               <button type="button" onClick={() => setForm(null)} aria-label="إغلاق"><X size={18} className="text-cream-secondary" /></button>
             </div>
             <div className="space-y-3">
               <label className="block font-inter text-xs text-cream-secondary">الاسم
-                <input className={inputCls} value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} />
+                <input
+                  className={inputCls}
+                  value={form.name}
+                  readOnly={form.mode === "payment"}
+                  onChange={(e) => setForm({ ...form, name: e.target.value })}
+                />
               </label>
               <div className="grid grid-cols-2 gap-3">
                 <label className="font-inter text-xs text-cream-secondary">المبلغ (₺)
