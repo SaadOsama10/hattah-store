@@ -1,6 +1,6 @@
 # HATTAH (حَطّة) — دليل المشروع
 
-متجر للمنتجات الفلسطينية. Next.js 15 + TypeScript + Tailwind v4 + Supabase + next-intl (عربي RTL / إنجليزي / تركي). النشر على Vercel تلقائيًا مع كل `git push` على `main`.
+متجر للمنتجات الفلسطينية. Next.js 15 + TypeScript + Tailwind v4 + Supabase + next-intl (عربي RTL / إنجليزي / تركي). النشر على Vercel تلقائيًا مع كل `git push` على `main`. الدومين الرسمي **https://hattahstore.com** (`NEXT_PUBLIC_SITE_URL` في Vercel، المصدر الوحيد `src/lib/site.ts`)؛ `hattah-store.vercel.app` يحوَّل 308 من `middleware.ts` ما عدا `/api` و`/admin`. عنوان المتجر على صور/كابشنات السوشيال من `social_settings.store_url` (migration 038)، وpg_cron `hattah-social-tick` يستدعي `https://hattahstore.com/api/social/cron`.
 
 ## البنية
 - `src/app/[locale]/(site)/` — واجهة المتجر العامة. `src/app/[locale]/admin/` — لوحة الأدمن (محمية بجلسة، `login` + `(protected)`).
@@ -8,7 +8,7 @@
 - `src/lib/supabase/` — `public.ts` (anon)، `service.ts` (service role، سيرفر فقط)، `types.ts`.
 - `src/lib/inventory-period.ts` — حساب فلتر الفترة الزمنية (بالسنتات كأعداد صحيحة).
 - `messages/{ar,en,tr}.json` — الترجمات. واجهة الأدمن عربية فقط (نصوص مباشرة).
-- `supabase/migrations/NNN_*.sql` — الـ migrations مرقّمة (آخر واحد 036). `supabase/schema.sql` المخطط الكامل.
+- `supabase/migrations/NNN_*.sql` — الـ migrations مرقّمة (آخر واحد 038). `supabase/schema.sql` المخطط الكامل.
 - الأسرار في `.env.local` (لا تُطبع ولا تُرفع): `NEXT_PUBLIC_SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `ADMIN_PASSWORD`, `ADMIN_SESSION_SECRET`.
 
 ## منتج بدون سعر (migration 035)

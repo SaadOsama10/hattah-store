@@ -23,11 +23,11 @@
 - **instagram_content_publish** — Used to publish our own product images (feed posts and stories) with captions to our own Instagram professional account `@hattah.store.co` via the Content Publishing API, after administrator approval.
 - **business_management** — Used only to read the Business Portfolio assets (our Page and Instagram account) assigned to our system user, so the access token can be tied to the correct assets.
 
-**Data handling:** We do not collect, store or share personal data of Facebook/Instagram users. The app only publishes our own content. Privacy policy: https://hattah-store.vercel.app/en/privacy — Data deletion instructions: https://hattah-store.vercel.app/en/data-deletion
+**Data handling:** We do not collect, store or share personal data of Facebook/Instagram users. The app only publishes our own content. Privacy policy: https://hattahstore.com/en/privacy — Data deletion instructions: https://hattahstore.com/en/data-deletion
 
 ## 3) سيناريو تسجيل الفيديو (لكل صلاحية، 60–90 ثانية، بالإنجليزية أو مع نصوص)
 
-1. افتح `https://hattah-store.vercel.app/ar/admin/login` وسجّل الدخول (هذا الجزء تقوم به أنت أو ننشئ حساب مراجع، انظر 4).
+1. افتح `https://hattahstore.com/ar/admin/login` وسجّل الدخول (هذا الجزء تقوم به أنت أو ننشئ حساب مراجع، انظر 4).
 2. اذهب إلى **/admin/social** وأرِ قائمة المنشورات المولّدة (صورة + كابشن + موعد).
 3. اضغط **اعتماد** على منشور، ثم **انشر الآن**.
 4. افتح صفحة فيسبوك "Hattah حَطّة" في نافذة أخرى وأرِ المنشور الظاهر (pages_manage_posts + pages_read_engagement).
@@ -48,5 +48,5 @@
 1. **الاسم القانوني الكامل** للنشاط كما هو مسجّل رسميًا، وعنوانه، ورقم هاتف ثابت أو بريد على دومين النشاط.
 2. أحد المستندات الرسمية (يظهر فيه الاسم والعنوان بوضوح): **Vergi Levhası** (لوحة الضريبة)، أو **سجل التجارة (Ticaret Sicil Gazetesi)**، أو **Faaliyet Belgesi** من الغرفة التجارية.
 3. فاتورة خدمات (كهرباء/ماء/إنترنت) باسم النشاط وعنوانه، أو كشف حساب بنكي حديث.
-4. موقع إلكتروني يطابق اسم النشاط (لدينا: hattah-store.vercel.app).
+4. موقع إلكتروني يطابق اسم النشاط (لدينا: hattahstore.com).
 5. **ملاحظة:** إن كان النشاط غير مسجّل رسميًا (متجر فردي بلا Vergi Levhası) فالتحقق قد لا يكتمل، وهذا سبب إضافي لتجربة الخيار (ب) أو (ج).

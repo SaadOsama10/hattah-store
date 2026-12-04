@@ -1,9 +1,9 @@
 // Single source of truth for the site's public address and business identity.
-// Change NEXT_PUBLIC_SITE_URL (Vercel env) when a custom domain is bought —
+// Public address comes from NEXT_PUBLIC_SITE_URL (Vercel env, https://hattahstore.com) —
 // sitemap, canonicals, hreflang, JSON-LD and Open Graph all read it from here.
 import { INSTAGRAM_URL, FACEBOOK_URL } from "@/lib/social";
 
-export const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL || "https://hattah-store.vercel.app").replace(/\/+$/, "");
+export const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL || "https://hattahstore.com").replace(/\/+$/, "");
 
 export const LOCALES = ["ar", "en", "tr"] as const;
 export type SiteLocale = (typeof LOCALES)[number];

@@ -29,7 +29,7 @@
 4. في "Use cases" اختر **Other** ثم **Next**، ثم نوع التطبيق **Business** ثم **Next**.
 5. اختر الـ Business Portfolio الخاص بحطّة من القائمة، ثم **Create app**.
 6. من القائمة اليسرى: **App settings ← Basic**. انسخ **App ID** (نحتاجه بعد قليل).
-   - ضع في **Privacy Policy URL**: `https://hattah-store.vercel.app` (مؤقتًا) واحفظ.
+   - ضع في **Privacy Policy URL**: `https://hattahstore.com/en/privacy` واحفظ.
 
 ### ب) إنشاء System User (المستخدم النظامي)
 1. افتح [business.facebook.com/settings](https://business.facebook.com/settings) (إعدادات الأعمال).
