@@ -1,15 +1,19 @@
 "use client";
 
-import { useMemo, useState, useTransition } from "react";
-import { FileText, Plus, Wallet, X } from "lucide-react";
-import { Link, useRouter } from "@/i18n/navigation";
+import { useMemo, useRef, useState, useTransition } from "react";
+import { Download, Plus, Wallet, X } from "lucide-react";
+import { useRouter } from "@/i18n/navigation";
 import { Button } from "@/components/ui/Button";
 import { createDebt, createPayment } from "@/actions/debts";
 import type { DebtRow } from "@/lib/supabase/types";
 
-const money = (n: number) => `₺ ${n.toLocaleString()}`;
+const DEFAULT_PERSON = "أم عبود";
+const num = (n: number) => n.toLocaleString("en-US");
 const inputCls =
   "w-full rounded-lg border border-cream/15 bg-bg-primary px-3 py-2 font-inter text-sm text-cream outline-none focus:border-terracotta";
+
+/** Latin symbols inside Arabic text keep their own direction so "(+)" never flips. */
+const Ltr = ({ children }: { children: React.ReactNode }) => <bdi dir="ltr">{children}</bdi>;
 
 type Mode = "debt" | "payment";
 interface FormState {
@@ -19,47 +23,107 @@ interface FormState {
   debt_date: string;
   notes: string;
 }
-const emptyForm = (mode: Mode, name = ""): FormState => ({
+const emptyForm = (mode: Mode): FormState => ({
   mode,
-  name,
+  name: DEFAULT_PERSON,
   amount: "",
   debt_date: new Date().toISOString().slice(0, 10),
   notes: "",
 });
 
-interface Person {
+interface Statement {
   name: string;
-  /** Ledger entries newest first, each with the balance right after it. */
-  entries: { row: DebtRow; balance: number }[];
+  increases: DebtRow[];
+  payments: DebtRow[];
+  totalInc: number;
+  totalPay: number;
   balance: number;
+  ledger: { row: DebtRow; balance: number }[];
 }
 
-/** Ledger: balance = Σ increases − Σ payments; entries are independent. Legacy rows are history only. */
-function buildPeople(debts: DebtRow[]): Person[] {
+/** Ledger: balance = Σ increases − Σ payments; entries are independent. Legacy rows are not counted. */
+function buildStatements(debts: DebtRow[]): Statement[] {
   const byName = new Map<string, DebtRow[]>();
   for (const d of debts) {
     if (d.kind === "legacy") continue;
     byName.set(d.name, [...(byName.get(d.name) ?? []), d]);
   }
-  return [...byName].map(([name, rows]) => {
-    let balance = 0;
-    const entries = rows.map((row) => {
-      balance += (row.kind === "payment" ? -1 : 1) * Number(row.amount);
-      return { row, balance };
+  const list = [...byName].map(([name, rows]) => {
+    const increases = rows.filter((r) => r.kind === "increase");
+    const payments = rows.filter((r) => r.kind === "payment");
+    const totalInc = increases.reduce((s, r) => s + Number(r.amount), 0);
+    const totalPay = payments.reduce((s, r) => s + Number(r.amount), 0);
+    let running = 0;
+    const ledger = rows.map((row) => {
+      running += (row.kind === "payment" ? -1 : 1) * Number(row.amount);
+      return { row, balance: running };
     });
-    return { name, entries: entries.reverse(), balance };
+    return { name, increases, payments, totalInc, totalPay, balance: totalInc - totalPay, ledger };
   });
+  return list.sort((a, b) => (a.name === DEFAULT_PERSON ? -1 : b.name === DEFAULT_PERSON ? 1 : 0));
+}
+
+function EntryTable({
+  title,
+  sign,
+  rows,
+  total,
+}: {
+  title: string;
+  sign: "+" | "−";
+  rows: DebtRow[];
+  total: number;
+}) {
+  return (
+    <section className="mt-6">
+      <h2 className="mb-2 font-playfair text-lg text-cream">
+        {title} <Ltr>({sign})</Ltr>
+      </h2>
+      <div className="overflow-hidden rounded-xl border border-cream/10">
+        <table className="w-full font-inter text-sm">
+          <thead className="bg-bg-secondary/60 text-cream-secondary">
+            <tr>
+              <th className="px-4 py-2 text-right font-medium">التاريخ</th>
+              <th className="px-4 py-2 text-right font-medium">المبلغ</th>
+              <th className="px-4 py-2 text-right font-medium">ملاحظة</th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-cream/10">
+            {rows.map((r) => (
+              <tr key={r.id}>
+                <td className="px-4 py-2 text-cream"><Ltr>{r.debt_date}</Ltr></td>
+                <td className="px-4 py-2 text-cream"><Ltr>{sign} {num(Number(r.amount))}</Ltr></td>
+                <td className="px-4 py-2 text-cream-secondary">{r.notes}</td>
+              </tr>
+            ))}
+          </tbody>
+          <tfoot className="bg-bg-secondary/60">
+            <tr>
+              <td className="px-4 py-2 text-cream">المجموع</td>
+              <td className="px-4 py-2 font-semibold text-cream"><Ltr>{sign} {num(total)}</Ltr></td>
+              <td />
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+    </section>
+  );
 }
 
 export function DebtsManager({ debts }: { debts: DebtRow[] }) {
   const router = useRouter();
+  const printRef = useRef<HTMLDivElement>(null);
   const [form, setForm] = useState<FormState | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [exporting, setExporting] = useState(false);
   const [isPending, startTransition] = useTransition();
 
-  const people = useMemo(() => buildPeople(debts), [debts]);
-  const legacy = useMemo(() => debts.filter((d) => d.kind === "legacy"), [debts]);
-  const totalOwed = people.reduce((sum, p) => sum + p.balance, 0);
+  const statements = useMemo(() => buildStatements(debts), [debts]);
+
+  function openForm(mode: Mode) {
+    setError(null);
+    setForm(emptyForm(mode));
+  }
 
   function save() {
     if (!form) return;
@@ -81,93 +145,122 @@ export function DebtsManager({ debts }: { debts: DebtRow[] }) {
     });
   }
 
-  function openForm(mode: Mode, name = "") {
-    setError(null);
-    setForm(emptyForm(mode, name));
+  async function downloadPdf() {
+    const el = printRef.current;
+    if (!el) return;
+    setExporting(true);
+    try {
+      const [{ default: html2canvas }, { jsPDF }] = await Promise.all([import("html2canvas-pro"), import("jspdf")]);
+      const canvas = await html2canvas(el, {
+        scale: 2,
+        backgroundColor: "#ffffff",
+        onclone: (doc) => {
+          // Always export in the light palette, whatever theme the admin is using.
+          const root = doc.getElementById("debts-statement");
+          if (!root) return;
+          const vars: Record<string, string> = {
+            "--t-bg-primary": "#ffffff",
+            "--t-bg-secondary": "#efe3cc",
+            "--t-text-primary": "#1e1912",
+            "--t-text-secondary": "#5b5244",
+            "--t-terracotta": "#a3401b",
+            "--t-terracotta-deep": "#bf2a3a",
+          };
+          for (const [k, v] of Object.entries(vars)) root.style.setProperty(k, v);
+          root.style.background = "#ffffff";
+        },
+      });
+      const pdf = new jsPDF({ unit: "mm", format: "a4" });
+      const pageW = pdf.internal.pageSize.getWidth();
+      const pageH = pdf.internal.pageSize.getHeight();
+      const margin = 10;
+      const imgW = pageW - margin * 2;
+      const pxPerMm = canvas.width / imgW;
+      const sliceH = Math.floor((pageH - margin * 2) * pxPerMm);
+      for (let y = 0, page = 0; y < canvas.height; y += sliceH, page++) {
+        const part = document.createElement("canvas");
+        part.width = canvas.width;
+        part.height = Math.min(sliceH, canvas.height - y);
+        part.getContext("2d")!.drawImage(canvas, 0, y, canvas.width, part.height, 0, 0, canvas.width, part.height);
+        if (page > 0) pdf.addPage();
+        pdf.addImage(part.toDataURL("image/jpeg", 0.95), "JPEG", margin, margin, imgW, part.height / pxPerMm);
+      }
+      pdf.save(`كشف-حساب-${statements[0]?.name ?? "الديون"}.pdf`);
+    } finally {
+      setExporting(false);
+    }
   }
 
   return (
     <div dir="rtl" className="mx-auto max-w-4xl px-5 py-8 sm:px-8">
       <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="font-playfair text-2xl text-cream">الديون</h1>
-          <p className="mt-1 font-inter text-sm text-cream-secondary">
-            المستحق علينا <b className="text-terracotta">{money(totalOwed)}</b> · لا تدخل في المبيعات ولا الأرباح ولا المشتريات
-          </p>
+        <h1 className="font-playfair text-2xl text-cream">كشف الحساب</h1>
+        <div className="flex flex-wrap items-center gap-2">
+          <Button onClick={() => openForm("debt")}>
+            <Plus size={16} /> دين جديد
+          </Button>
+          <Button variant="ghost" onClick={() => openForm("payment")}>
+            <Wallet size={15} /> تسجيل دفعة
+          </Button>
+          <Button variant="ghost" onClick={downloadPdf} disabled={exporting || statements.length === 0}>
+            <Download size={15} /> {exporting ? "..." : "تحميل PDF"}
+          </Button>
         </div>
-        <Button onClick={() => openForm("debt")}>
-          <Plus size={16} /> دين جديد
-        </Button>
       </div>
 
-      {people.length === 0 && (
-        <p className="py-12 text-center font-inter text-cream-secondary">ما في ديون مسجّلة.</p>
-      )}
+      <div id="debts-statement" ref={printRef} className="bg-bg-primary pb-2">
+        {statements.length === 0 && (
+          <p className="py-12 text-center font-inter text-cream-secondary">ما في ديون مسجّلة.</p>
+        )}
 
-      {people.map((p) => (
-        <section key={p.name} className="mb-6 rounded-xl border border-cream/10 bg-bg-secondary/40">
-          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-cream/10 px-4 py-3">
-            <div>
-              <p className="font-inter text-sm text-cream">{p.name}</p>
-              <p className="font-inter text-xs text-cream-secondary">
-                الرصيد المستحق <b className={p.balance > 0 ? "text-terracotta" : "text-cream"}>{money(p.balance)}</b>
-              </p>
+        {statements.map((s) => (
+          <div key={s.name} className="mb-10">
+            <h2 className="font-playfair text-xl text-cream">{s.name}</h2>
+            <p className="mt-1 font-inter text-xs text-cream-secondary">
+              لا تدخل في المبيعات ولا الأرباح ولا المشتريات
+            </p>
+
+            <div className="mt-4 rounded-xl bg-terracotta px-6 py-5 text-white">
+              <p className="font-inter text-sm opacity-90">الرصيد الحالي المستحق</p>
+              <p className="mt-1 font-inter text-4xl font-bold"><Ltr>₺ {num(s.balance)}</Ltr></p>
             </div>
-            <div className="flex items-center gap-2">
-              <Link
-                href={{ pathname: "/admin/debts/statement", query: { name: p.name } }}
-                className="inline-flex items-center gap-1 rounded-lg px-3 py-2 font-inter text-sm text-cream-secondary hover:text-cream"
-              >
-                <FileText size={15} /> كشف الحساب
-              </Link>
-              <Button variant="ghost" onClick={() => openForm("payment", p.name)} disabled={isPending}>
-                <Wallet size={15} /> تسجيل دفعة
-              </Button>
-            </div>
+
+            <EntryTable title="الزيادات" sign="+" rows={s.increases} total={s.totalInc} />
+            <EntryTable title="التسديدات" sign="−" rows={s.payments} total={s.totalPay} />
+
+            <section className="mt-6">
+              <h2 className="mb-2 font-playfair text-lg text-cream">سجل الحركات</h2>
+              <div className="overflow-hidden rounded-xl border border-cream/10">
+                <table className="w-full font-inter text-sm">
+                  <thead className="bg-bg-secondary/60 text-cream-secondary">
+                    <tr>
+                      <th className="px-4 py-2 text-right font-medium">التاريخ</th>
+                      <th className="px-4 py-2 text-right font-medium">البيان</th>
+                      <th className="px-4 py-2 text-right font-medium">زيادة <Ltr>(+)</Ltr></th>
+                      <th className="px-4 py-2 text-right font-medium">تسديد <Ltr>(−)</Ltr></th>
+                      <th className="px-4 py-2 text-right font-medium">الرصيد</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-cream/10">
+                    {s.ledger.map(({ row, balance }) => {
+                      const pay = row.kind === "payment";
+                      return (
+                        <tr key={row.id}>
+                          <td className="px-4 py-2 text-cream"><Ltr>{row.debt_date}</Ltr></td>
+                          <td className="px-4 py-2 text-cream">{pay ? "دفعة تسديد" : "زيادة دين"}</td>
+                          <td className="px-4 py-2 text-terracotta">{pay ? "" : <Ltr>+{num(Number(row.amount))}</Ltr>}</td>
+                          <td className="px-4 py-2 text-green-600">{pay ? <Ltr>−{num(Number(row.amount))}</Ltr> : ""}</td>
+                          <td className="px-4 py-2 font-semibold text-cream"><Ltr>{num(balance)}</Ltr></td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            </section>
           </div>
-          <ul className="divide-y divide-cream/10">
-            {p.entries.map(({ row, balance }) => {
-              const pay = row.kind === "payment";
-              return (
-                <li key={row.id} className="flex items-start justify-between gap-3 px-4 py-3">
-                  <div className="min-w-0">
-                    <p className="font-inter text-xs text-cream-secondary/70" dir="ltr">{row.debt_date}</p>
-                    <p className="mt-0.5 font-inter text-sm text-cream">{pay ? "دفعة" : "زيادة"}</p>
-                    {row.notes && <p className="mt-1 font-inter text-xs text-cream-secondary/70">{row.notes}</p>}
-                  </div>
-                  <div className="shrink-0 text-left">
-                    <p className={`font-inter text-sm ${pay ? "text-green-500" : "text-terracotta"}`} dir="ltr">
-                      {pay ? "−" : "+"}{money(Number(row.amount))}
-                    </p>
-                    <p className="mt-0.5 font-inter text-xs text-cream-secondary/70">الرصيد {money(balance)}</p>
-                  </div>
-                </li>
-              );
-            })}
-          </ul>
-        </section>
-      ))}
-
-      {legacy.length > 0 && (
-        <details className="mt-8">
-          <summary className="cursor-pointer font-inter text-xs uppercase tracking-widest text-cream-secondary/60">
-            أرشيف قديم (مسدَّد قبل الدفتر، لا يدخل بالحساب)
-          </summary>
-          <ul className="mt-2 divide-y divide-cream/10 rounded-xl border border-cream/10 opacity-70">
-            {legacy.map((d) => (
-              <li key={d.id} className="flex items-center justify-between gap-3 px-4 py-3">
-                <div className="min-w-0">
-                  <p className="font-inter text-sm text-cream">{d.name}</p>
-                  <p className="font-inter text-xs text-cream-secondary/70" dir="ltr">
-                    {d.debt_date}{d.paid_at ? ` → ${d.paid_at.slice(0, 10)}` : ""}
-                  </p>
-                </div>
-                <span className="font-inter text-sm text-cream line-through">{money(Number(d.amount))}</span>
-              </li>
-            ))}
-          </ul>
-        </details>
-      )}
+        ))}
+      </div>
 
       {form && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4">
@@ -178,12 +271,7 @@ export function DebtsManager({ debts }: { debts: DebtRow[] }) {
             </div>
             <div className="space-y-3">
               <label className="block font-inter text-xs text-cream-secondary">الاسم
-                <input
-                  className={inputCls}
-                  value={form.name}
-                  readOnly={form.mode === "payment"}
-                  onChange={(e) => setForm({ ...form, name: e.target.value })}
-                />
+                <input className={inputCls} value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} />
               </label>
               <div className="grid grid-cols-2 gap-3">
                 <label className="font-inter text-xs text-cream-secondary">المبلغ (₺)
