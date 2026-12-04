@@ -5,6 +5,7 @@ import { Download, Plus, Wallet, X } from "lucide-react";
 import { useRouter } from "@/i18n/navigation";
 import { Button } from "@/components/ui/Button";
 import { createDebt, createPayment } from "@/actions/debts";
+import { printStatement } from "@/lib/debts-print";
 import type { DebtRow } from "@/lib/supabase/types";
 
 const DEFAULT_PERSON = "أم عبود";
@@ -146,46 +147,10 @@ export function DebtsManager({ debts }: { debts: DebtRow[] }) {
   }
 
   async function downloadPdf() {
-    const el = printRef.current;
-    if (!el) return;
+    if (!printRef.current) return;
     setExporting(true);
     try {
-      const [{ default: html2canvas }, { jsPDF }] = await Promise.all([import("html2canvas-pro"), import("jspdf")]);
-      const canvas = await html2canvas(el, {
-        scale: 2,
-        backgroundColor: "#ffffff",
-        onclone: (doc) => {
-          // Always export in the light palette, whatever theme the admin is using.
-          const root = doc.getElementById("debts-statement");
-          if (!root) return;
-          const vars: Record<string, string> = {
-            "--t-bg-primary": "#ffffff",
-            "--t-bg-secondary": "#efe3cc",
-            "--t-text-primary": "#1e1912",
-            "--t-text-secondary": "#5b5244",
-            "--t-terracotta": "#a3401b",
-            "--t-terracotta-deep": "#bf2a3a",
-          };
-          for (const [k, v] of Object.entries(vars)) root.style.setProperty(k, v);
-          root.style.background = "#ffffff";
-        },
-      });
-      const pdf = new jsPDF({ unit: "mm", format: "a4" });
-      const pageW = pdf.internal.pageSize.getWidth();
-      const pageH = pdf.internal.pageSize.getHeight();
-      const margin = 10;
-      const imgW = pageW - margin * 2;
-      const pxPerMm = canvas.width / imgW;
-      const sliceH = Math.floor((pageH - margin * 2) * pxPerMm);
-      for (let y = 0, page = 0; y < canvas.height; y += sliceH, page++) {
-        const part = document.createElement("canvas");
-        part.width = canvas.width;
-        part.height = Math.min(sliceH, canvas.height - y);
-        part.getContext("2d")!.drawImage(canvas, 0, y, canvas.width, part.height, 0, 0, canvas.width, part.height);
-        if (page > 0) pdf.addPage();
-        pdf.addImage(part.toDataURL("image/jpeg", 0.95), "JPEG", margin, margin, imgW, part.height / pxPerMm);
-      }
-      pdf.save(`كشف-حساب-${statements[0]?.name ?? "الديون"}.pdf`);
+      await printStatement(printRef.current);
     } finally {
       setExporting(false);
     }
@@ -214,13 +179,13 @@ export function DebtsManager({ debts }: { debts: DebtRow[] }) {
         )}
 
         {statements.map((s) => (
-          <div key={s.name} className="mb-10">
+          <div key={s.name} className="print-person mb-10">
             <h2 className="font-playfair text-xl text-cream">{s.name}</h2>
             <p className="mt-1 font-inter text-xs text-cream-secondary">
               لا تدخل في المبيعات ولا الأرباح ولا المشتريات
             </p>
 
-            <div className="mt-4 rounded-xl bg-terracotta px-6 py-5 text-white">
+            <div className="print-card mt-4 rounded-xl bg-terracotta px-6 py-5 text-white">
               <p className="font-inter text-sm opacity-90">الرصيد الحالي المستحق</p>
               <p className="mt-1 font-inter text-4xl font-bold"><Ltr>₺ {num(s.balance)}</Ltr></p>
             </div>
