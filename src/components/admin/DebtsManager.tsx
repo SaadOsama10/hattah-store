@@ -1,8 +1,8 @@
 "use client";
 
 import { useMemo, useState, useTransition } from "react";
-import { Plus, Wallet, X } from "lucide-react";
-import { useRouter } from "@/i18n/navigation";
+import { FileText, Plus, Wallet, X } from "lucide-react";
+import { Link, useRouter } from "@/i18n/navigation";
 import { Button } from "@/components/ui/Button";
 import { createDebt, createPayment } from "@/actions/debts";
 import type { DebtRow } from "@/lib/supabase/types";
@@ -113,9 +113,17 @@ export function DebtsManager({ debts }: { debts: DebtRow[] }) {
                 الرصيد المستحق <b className={p.balance > 0 ? "text-terracotta" : "text-cream"}>{money(p.balance)}</b>
               </p>
             </div>
-            <Button variant="ghost" onClick={() => openForm("payment", p.name)} disabled={isPending}>
-              <Wallet size={15} /> تسجيل دفعة
-            </Button>
+            <div className="flex items-center gap-2">
+              <Link
+                href={{ pathname: "/admin/debts/statement", query: { name: p.name } }}
+                className="inline-flex items-center gap-1 rounded-lg px-3 py-2 font-inter text-sm text-cream-secondary hover:text-cream"
+              >
+                <FileText size={15} /> كشف الحساب
+              </Link>
+              <Button variant="ghost" onClick={() => openForm("payment", p.name)} disabled={isPending}>
+                <Wallet size={15} /> تسجيل دفعة
+              </Button>
+            </div>
           </div>
           <ul className="divide-y divide-cream/10">
             {p.entries.map(({ row, balance }) => {
