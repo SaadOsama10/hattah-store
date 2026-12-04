@@ -5,7 +5,7 @@ const VERSION = () => process.env.META_GRAPH_VERSION || "v25.0";
 const base = () => `https://graph.facebook.com/${VERSION()}`;
 
 export class MetaError extends Error {
-  constructor(message: string, public retryable: boolean, public code?: number) {
+  constructor(message: string, public retryable: boolean, public code?: number, public subcode?: number) {
     super(message);
   }
 }
@@ -22,7 +22,7 @@ async function graph(method: "GET" | "POST", path: string, params: Record<string
     const e = json.error ?? {};
     // 4 / 17 / 32 / 613 = rate limits, 1 / 2 = transient; 5xx also transient.
     const retryable = res.status >= 500 || [1, 2, 4, 17, 32, 341, 613].includes(e.code);
-    throw new MetaError(`Meta ${path}: ${e.message ?? res.statusText} (code ${e.code ?? res.status}${e.error_subcode ? "/" + e.error_subcode : ""})`, retryable, e.code);
+    throw new MetaError(`Meta ${path}: ${e.message ?? res.statusText} (code ${e.code ?? res.status}${e.error_subcode ? "/" + e.error_subcode : ""})`, retryable, e.code, e.error_subcode);
   }
   return json;
 }
@@ -40,6 +40,60 @@ async function waitFinished(id: string, token: string, tries: number, wait: numb
     if (s.status_code === "ERROR" || s.status_code === "EXPIRED") throw new MetaError(`IG container ${s.status_code}: ${s.status ?? ""}`, false);
     if (i === tries - 1) throw new MetaError(`IG container still processing after ${Math.round((tries * wait) / 60000)} min`, true);
     await sleep(wait);
+  }
+}
+
+/** Instagram downloads every image/video itself: the URL must answer 200 directly (no redirect)
+ * with an image/jpeg|png or video/mp4 body, or the container fails with vague errors. */
+async function assertDirectMedia(url: string, video: boolean): Promise<void> {
+  let res: Response;
+  try {
+    res = await fetch(url, { method: "HEAD", redirect: "manual" });
+  } catch (e) {
+    throw new MetaError(`media URL unreachable (${(e as Error).message}): ${url}`, true);
+  }
+  const type = res.headers.get("content-type") ?? "";
+  if (res.status >= 300 && res.status < 400) throw new MetaError(`media URL redirects (${res.status} → ${res.headers.get("location")}): ${url}`, false);
+  if (res.status >= 500) throw new MetaError(`media URL ${res.status}: ${url}`, true);
+  if (res.status !== 200) throw new MetaError(`media URL ${res.status}: ${url}`, false);
+  if (!(video ? /^video\/mp4/ : /^image\/(jpeg|png)/).test(type)) throw new MetaError(`media URL has content-type "${type}": ${url}`, false);
+}
+
+// Meta-side hiccups that clear up on retry: 2207052 "Only photo or video can be accepted" (Instagram's
+// fetch of the file failed), 2207027 "Media ID is not available" (container not ready to publish yet).
+const isFetchHiccup = (e: unknown) => e instanceof MetaError && (e.subcode === 2207052 || e.retryable);
+const isNotReady = (e: unknown) => e instanceof MetaError && (e.subcode === 2207027 || e.code === 9007);
+
+/** One carousel child: checks the URL, creates the container (retrying Instagram fetch hiccups), waits for FINISHED. */
+async function createCarouselChild(igId: string, url: string, token: string): Promise<string> {
+  await assertDirectMedia(url, false);
+  for (let i = 1; ; i++) {
+    try {
+      const child = await graph("POST", `${igId}/media`, { image_url: url, is_carousel_item: "true" }, token);
+      await waitFinished(child.id, token, 24, 5000);
+      return child.id;
+    } catch (e) {
+      if (i >= 4 || !isFetchHiccup(e)) throw e;
+      log(`carousel child retry ${i}: ${(e as Error).message.slice(0, 160)}`);
+      await sleep(10000 * i);
+    }
+  }
+}
+
+/** media_publish once the container is FINISHED; "Media ID is not available" right after FINISHED is retried with a wait. */
+async function publishContainer(igId: string, containerId: string, token: string, video: boolean): Promise<{ id: string }> {
+  await sleep(3000); // a freshly created container can report FINISHED before it is publishable
+  // images ~2 min, videos up to ~10 min
+  await waitFinished(containerId, token, video ? 60 : 24, video ? 10000 : 5000);
+  for (let i = 1; ; i++) {
+    try {
+      return await graph("POST", `${igId}/media_publish`, { creation_id: containerId }, token);
+    } catch (e) {
+      if (i >= 6 || !isNotReady(e)) throw e;
+      log(`media_publish not ready (try ${i}/6): ${(e as Error).message.slice(0, 160)}`);
+      await sleep(10000 * i);
+      await waitFinished(containerId, token, 12, 5000);
+    }
   }
 }
 
@@ -67,10 +121,9 @@ export async function publishInstagram(media: IgMedia): Promise<{ id: string; pe
     // child containers (one per slide) → carousel container → publish
     const children: string[] = [];
     for (const [i, url] of media.imageUrls.entries()) {
-      const child = await graph("POST", `${igId}/media`, { image_url: url, is_carousel_item: "true" }, token);
-      await waitFinished(child.id, token, 24, 5000);
-      children.push(child.id);
-      log(`IG carousel slide ${i + 1}/${media.imageUrls.length}`, child.id);
+      const childId = await createCarouselChild(igId, url, token);
+      children.push(childId);
+      log(`IG carousel slide ${i + 1}/${media.imageUrls.length}`, childId);
     }
     params.media_type = "CAROUSEL";
     params.children = children.join(",");
@@ -81,6 +134,8 @@ export async function publishInstagram(media: IgMedia): Promise<{ id: string; pe
     if (media.kind === "reel") {
       video = true;
       params.media_type = "REELS";
+      await assertDirectMedia(media.videoUrl, true);
+      if (media.coverUrl) await assertDirectMedia(media.coverUrl, false);
       params.video_url = media.videoUrl;
       params.share_to_feed = "true";
       if (media.caption) params.caption = media.caption;
@@ -89,9 +144,11 @@ export async function publishInstagram(media: IgMedia): Promise<{ id: string; pe
     } else if (media.kind === "story") {
       params.media_type = "STORIES";
       video = !!media.videoUrl;
+      await assertDirectMedia((media.videoUrl || media.imageUrl)!, video);
       if (media.videoUrl) params.video_url = media.videoUrl;
       else params.image_url = media.imageUrl!;
     } else {
+      await assertDirectMedia(media.imageUrl, false);
       params.image_url = media.imageUrl;
       if (media.caption) params.caption = media.caption;
       if (media.locationId) params.location_id = media.locationId;
@@ -99,9 +156,7 @@ export async function publishInstagram(media: IgMedia): Promise<{ id: string; pe
     containerId = (await createContainer(igId, params, token)).id;
   }
   log("IG container", containerId);
-  // images ~2 min, videos up to ~10 min
-  await waitFinished(containerId, token, video ? 60 : 24, video ? 10000 : 5000);
-  const pub = await graph("POST", `${igId}/media_publish`, { creation_id: containerId }, token);
+  const pub = await publishContainer(igId, containerId, token, video);
   let permalink: string | null = null;
   try {
     permalink = (await graph("GET", pub.id, { fields: "permalink" }, token)).permalink ?? null;
@@ -162,11 +217,7 @@ export async function checkCarouselContainer(slides: string[], caption: string |
   const igId = need("META_IG_USER_ID");
   const token = need("META_ACCESS_TOKEN");
   const children: string[] = [];
-  for (const url of slides) {
-    const child = await graph("POST", `${igId}/media`, { image_url: url, is_carousel_item: "true" }, token);
-    await waitFinished(child.id, token, 24, 5000);
-    children.push(child.id);
-  }
+  for (const url of slides) children.push(await createCarouselChild(igId, url, token));
   const params: Record<string, string> = { media_type: "CAROUSEL", children: children.join(","), caption: caption ?? "container check (not published)" };
   if (locationId) params.location_id = locationId;
   const parent = await createContainer(igId, params, token);
