@@ -113,13 +113,13 @@ export function SocialSettingsForm({
         ))}
         {s.store_url !== undefined ? (
           <label className="flex flex-col gap-1 font-inter text-sm text-cream">
-            عنوان المتجر المطبوع على الصور (بدون https://) — غيّره عند شراء دومين:
+            عنوان المتجر المطبوع على الصور (بدون https://) :
             <input
               dir="ltr"
               value={s.store_url}
               onChange={(e) => setS((p) => ({ ...p, store_url: e.target.value }))}
               className={field}
-              placeholder="hattah-store.vercel.app"
+              placeholder="hattahstore.com"
             />
           </label>
         ) : (

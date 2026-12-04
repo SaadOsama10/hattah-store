@@ -1,6 +1,6 @@
 <div align="center">
 
-<a href="https://hattah-store.vercel.app">
+<a href="https://hattahstore.com">
   <img src="docs/assets/banner.png" alt="HATTAH — حَطّة · Stories from Palestine, in every detail. Live Demo" width="100%">
 </a>
 
@@ -11,10 +11,10 @@
 [![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?style=for-the-badge&logo=typescript&logoColor=white)](https://www.typescriptlang.org)
 [![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS_v4-06B6D4?style=for-the-badge&logo=tailwindcss&logoColor=white)](https://tailwindcss.com)
 [![Supabase](https://img.shields.io/badge/Supabase-3ECF8E?style=for-the-badge&logo=supabase&logoColor=white)](https://supabase.com)
-[![Vercel](https://img.shields.io/badge/Vercel-000000?style=for-the-badge&logo=vercel&logoColor=white)](https://hattah-store.vercel.app)
-[![Live site status](https://img.shields.io/website?url=https%3A%2F%2Fhattah-store.vercel.app%2Far&up_message=online&down_message=offline&style=for-the-badge&label=hattah-store.vercel.app)](https://hattah-store.vercel.app)
+[![Vercel](https://img.shields.io/badge/Vercel-000000?style=for-the-badge&logo=vercel&logoColor=white)](https://hattahstore.com)
+[![Live site status](https://img.shields.io/website?url=https%3A%2F%2Fhattahstore.com%2Far&up_message=online&down_message=offline&style=for-the-badge&label=hattahstore.com)](https://hattahstore.com)
 
-### [🛍️ **Live Demo → hattah-store.vercel.app**](https://hattah-store.vercel.app)
+### [🛍️ **Live → hattahstore.com**](https://hattahstore.com)
 
 **العربية** · **English** · **Türkçe**  — light & dark — order straight to WhatsApp
 

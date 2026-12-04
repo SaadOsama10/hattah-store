@@ -11,7 +11,7 @@ select cron.schedule(
   'hattah-social-tick',
   '*/5 * * * *',
   $$ select net.http_post(
-       url := 'https://hattah-store.vercel.app/api/social/cron',
+       url := 'https://hattahstore.com/api/social/cron',
        headers := jsonb_build_object('Authorization', 'Bearer __CRON_SECRET__', 'Content-Type', 'application/json'),
        body := '{}'::jsonb,
        timeout_milliseconds := 20000

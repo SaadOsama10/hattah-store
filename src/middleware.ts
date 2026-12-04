@@ -1,6 +1,7 @@
 import createMiddleware from "next-intl/middleware";
 import { NextResponse, type NextRequest } from "next/server";
 import { routing } from "./i18n/routing";
+import { SITE_URL } from "./lib/site";
 import {
   ADMIN_SESSION_COOKIE,
   ADMIN_SESSION_MAX_AGE_SECONDS,
@@ -50,9 +51,31 @@ async function isValidAdminSessionToken(token: string | undefined): Promise<bool
   return constantTimeEqual(token, expected);
 }
 
+// The old production host. Exact match only, so Vercel preview URLs
+// (hattah-store-git-….vercel.app) keep working.
+const LEGACY_HOST = "hattah-store.vercel.app";
+
 export default async function middleware(request: NextRequest) {
-  const { pathname } = request.nextUrl;
+  const { pathname, search } = request.nextUrl;
   const segments = pathname.split("/").filter(Boolean);
+
+  // Old domain → official domain, same path + query (308 keeps the method).
+  // /api (pg_cron, webhooks) and /admin (open sessions) stay on the old host.
+  const host = (request.headers.get("host") ?? "").toLowerCase().split(":")[0];
+  if (host === LEGACY_HOST) {
+    const isApi = segments[0] === "api";
+    const isAdmin = segments[0] === "admin" || segments[1] === "admin";
+    if (!isApi && !isAdmin) {
+      return NextResponse.redirect(`${SITE_URL}${pathname}${search}`, 308);
+    }
+  }
+
+  // Everything below is the page middleware; the matcher now also lets
+  // files (sitemap.xml, robots.txt, images) and /api through for the
+  // redirect above, so send those on untouched.
+  if (segments[0] === "api" || segments[0] === "trpc" || pathname.includes(".")) {
+    return NextResponse.next();
+  }
 
   const hasLocalePrefix = routing.locales.includes(
     segments[0] as (typeof routing.locales)[number]
@@ -91,5 +114,5 @@ export default async function middleware(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/((?!api|trpc|_next|_vercel|.*\\..*).*)"],
+  matcher: ["/((?!_next|_vercel).*)"],
 };

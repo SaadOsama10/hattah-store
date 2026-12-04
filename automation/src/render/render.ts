@@ -91,7 +91,7 @@ export function whatsappDisplay(): string {
 }
 
 export function siteDisplay(override?: string): string {
-  return (override || process.env.SITE_URL || "hattah-store.vercel.app").replace(/^https?:\/\//, "").replace(/\/$/, "");
+  return (override || process.env.SITE_URL || "hattahstore.com").replace(/^https?:\/\//, "").replace(/\/$/, "");
 }
 
 

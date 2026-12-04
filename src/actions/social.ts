@@ -132,7 +132,7 @@ export async function saveSocialSettings(
       // `enabled` is deliberately NOT saved here — the kill switch owns it.
       auto_approve: s.auto_approve,
       ...(s.store_url !== undefined
-        ? { store_url: s.store_url.trim().replace(/^https?:\/\//, "").replace(/\/+$/, "") || "hattah-store.vercel.app" }
+        ? { store_url: s.store_url.trim().replace(/^https?:\/\//, "").replace(/\/+$/, "") || "hattahstore.com" }
         : {}),
       ...(s.publish_to_facebook !== undefined ? { publish_to_facebook: !!s.publish_to_facebook } : {}),
       jitter_minutes: Math.min(30, Math.max(0, Math.round(Number(s.jitter_minutes) || 0))),

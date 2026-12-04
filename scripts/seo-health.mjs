@@ -1,12 +1,12 @@
 // Weekly SEO / performance health check. Usage: node scripts/seo-health.mjs
-// Env: SITE_URL (default https://hattah-store.vercel.app), SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY,
+// Env: SITE_URL (default https://hattahstore.com), SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY,
 //      RUN_URL (optional), MIN_PERF (default 75; warns only after two consecutive checks below it), MIN_SCORE (default 90, for SEO/accessibility/best-practices), SKIP_LIGHTHOUSE=1 for a quick structural check.
 import { execFileSync } from "node:child_process";
 import { mkdtempSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 
-const SITE = (process.env.SITE_URL || "https://hattah-store.vercel.app").replace(/\/+$/, "");
+const SITE = (process.env.SITE_URL || "https://hattahstore.com").replace(/\/+$/, "");
 const MIN_PERF = Number(process.env.MIN_PERF || 75); // runner performance scores fluctuate 76-89 on identical code
 const MIN = Number(process.env.MIN_SCORE || 90);
 const minFor = (k) => (k === "performance" ? MIN_PERF : MIN);
