@@ -8,7 +8,7 @@
 - `src/lib/supabase/` — `public.ts` (anon)، `service.ts` (service role، سيرفر فقط)، `types.ts`.
 - `src/lib/inventory-period.ts` — حساب فلتر الفترة الزمنية (بالسنتات كأعداد صحيحة).
 - `messages/{ar,en,tr}.json` — الترجمات. واجهة الأدمن عربية فقط (نصوص مباشرة).
-- `supabase/migrations/NNN_*.sql` — الـ migrations مرقّمة (آخر واحد 038). `supabase/schema.sql` المخطط الكامل.
+- `supabase/migrations/NNN_*.sql` — الـ migrations مرقّمة (آخر واحد 039). `supabase/schema.sql` المخطط الكامل.
 - الأسرار في `.env.local` (لا تُطبع ولا تُرفع): `NEXT_PUBLIC_SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `ADMIN_PASSWORD`, `ADMIN_SESSION_SECRET`.
 
 ## منتج بدون سعر (migration 035)
@@ -18,6 +18,9 @@
 ## خيارات بأسعار (migration 036)
 - الـ«كميات» (`product_quantities`) هي خيارات بسعر لكل خيار؛ الأعمدة `products.option_label_{ar,en,tr}` (اختيارية) تغيّر اسم المجموعة (مثلاً «المقاس») بدل «الكمية». عند تعبئتها: الخيار الأول مختار افتراضيًا، ورسالة واتساب فيها الاسم والخيار والسعر والرابط، والسلة تستخدم الاسم نفسه. سعر المنتج الأساسي يُحفظ = أقل سعر خيار. الكرت يعرض «ابتداءً من/From/Başlangıç».
 - السوشيال: `effectivePrice` يرجع `from: true` لمنتج بخيارات أسعارها مختلفة ⇒ القوالب/الكاروسيل/الريل تعرض «ابتداءً من X TL»، والبرومت يتلقى `price_is_starting_from`.
+
+## الديون (دفتر حساب جاري، migration 037/039)
+- جدول `debts`: كل صف قيد مستقل، العمود `kind` ∈ `increase` (+) | `payment` (−) | `legacy` (أرشيف قديم لا يُحسب). **الرصيد لكل شخص = Σ الزيادات − Σ الدفعات**؛ لا ربط بين دفعة وزيادة ولا «إغلاق» قيد. `/admin/debts`: سجل حركات بالرصيد المتراكم، «دين جديد» و«تسجيل دفعة» (`createDebt`/`createPayment` في `src/actions/debts.ts`). خارج المبيعات والأرباح والمشتريات والمخزون. **لا تكتب أرقام الديون أو أسماءها في الريبو (عام)**؛ النسخ الاحتياطية خارجه.
 
 ## دفتر البضاعة (`/admin/inventory`)
 جداول مفعّل عليها RLS بدون أي policy (service role فقط).

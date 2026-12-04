@@ -94,6 +94,7 @@ export interface DebtRow {
   notes: string | null;
   status: "open" | "paid";
   paid_at: string | null;
+  kind: "increase" | "payment" | "legacy";
   created_at: string;
 }
 
