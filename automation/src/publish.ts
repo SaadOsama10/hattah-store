@@ -50,7 +50,16 @@ if (postArg) {
 }
 log(`${due.length} post(s) due`);
 
+const runStarted = Date.now();
+const RUN_BUDGET_MS = 20 * 60e3; // the workflow times out at 30 min; never start a post we can't finish
+const GAP_MS = 2 * 60e3; // late posts go out one after another, not in a burst
+let handled = 0;
 for (const post of due) {
+  if (!postArg && !dry && Date.now() - runStarted > RUN_BUDGET_MS) {
+    log("time budget reached → remaining due posts are left for the next run");
+    break;
+  }
+  if (!postArg && !dry && handled > 0) await sleep(GAP_MS);
   if (!postArg && Date.now() - new Date(post.scheduled_at).getTime() > MISSED_AFTER_MS) {
     log(`skip ${post.id}: missed its window`);
     if (!dry) await sb.from("social_posts").update({ status: "skipped", error: "Missed scheduled window (>12h late)" }).eq("id", post.id);
@@ -75,6 +84,7 @@ for (const post of due) {
     continue;
   }
 
+  handled++;
   let igId = locked.ig_media_id as string | null;
   let fbId = locked.fb_post_id as string | null;
   let permalink = locked.ig_permalink as string | null;

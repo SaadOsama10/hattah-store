@@ -1,6 +1,6 @@
 import { timingSafeEqual } from "crypto";
 import { getServiceSupabaseClient } from "@/lib/supabase/service";
-import { dispatchWorkflow, hasActiveRun, recentFailureStreak } from "@/lib/github-dispatch";
+import { activeRunInfo, dispatchWorkflow, hasActiveRun, recentFailureStreak } from "@/lib/github-dispatch";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 30;
@@ -24,7 +24,16 @@ async function handle(request: Request) {
 
   const supabase = getServiceSupabaseClient();
   const { data: settings } = await supabase.from("social_settings").select("enabled, auto_approve").eq("id", 1).single();
-  if (!settings?.enabled) return Response.json({ ok: true, enabled: false });
+  // Heartbeat: lets /admin/social say when the trigger last ran and what it did (the late-posts warning reads it).
+  const beat = (note: string, dispatched = false) =>
+    supabase
+      .from("social_settings")
+      .update({ last_tick_at: new Date().toISOString(), last_tick_note: note, ...(dispatched ? { last_dispatch_at: new Date().toISOString() } : {}) })
+      .eq("id", 1);
+  if (!settings?.enabled) {
+    await beat("النظام متوقف");
+    return Response.json({ ok: true, enabled: false });
+  }
 
   const actions: string[] = [];
   const now = new Date();
@@ -38,7 +47,12 @@ async function handle(request: Request) {
     .not("image_url", "is", null)
     .lte("scheduled_at", now.toISOString())
     .gte("scheduled_at", new Date(now.getTime() - 12 * 3600e3).toISOString());
-  if ((due ?? 0) > 0 && !(await hasActiveRun("social-publish.yml"))) {
+  let note = (due ?? 0) > 0 ? "" : "لا منشورات مستحقة";
+  let dispatched = false;
+  const publishRun = (due ?? 0) > 0 ? await activeRunInfo("social-publish.yml") : null;
+  if ((due ?? 0) > 0 && publishRun?.active) note = `${due} مستحق، تشغيل نشر جارٍ على GitHub`;
+  if ((due ?? 0) > 0 && !publishRun?.active) {
+    if (publishRun?.staleMinutes) actions.push(`ignored a zombie publish run (${publishRun.staleMinutes} min old)`);
     // Circuit breaker: after N failed runs in a row wait 10·2^(N-1) min (max 60) before retrying, so an outage
     // sends a handful of emails instead of one every 5 minutes; the first failure is retried at once.
     const { failures, lastAt } = await recentFailureStreak("social-publish.yml");
@@ -47,10 +61,14 @@ async function handle(request: Request) {
       await supabase.from("social_settings").update({ last_error: `CI: workflow social-publish فشل ${failures} مرات متتالية (راجع GitHub Actions)` }).eq("id", 1);
     }
     if (lastAt !== null && now.getTime() - lastAt < waitMs) {
-      actions.push(`publish backoff (${failures} failures, retry in ${Math.ceil((waitMs - (now.getTime() - lastAt)) / 60e3)} min)`);
+      const wait = Math.ceil((waitMs - (now.getTime() - lastAt)) / 60e3);
+      actions.push(`publish backoff (${failures} failures, retry in ${wait} min)`);
+      note = `انتظار بعد ${failures} تشغيلات فاشلة على GitHub (إعادة المحاولة بعد ${wait} دقيقة)`;
     } else {
       await dispatchWorkflow("social-publish.yml", {});
       actions.push(`publish (${due} due${failures ? `, after ${failures} failed runs` : ""})`);
+      note = `أُطلق تشغيل النشر (${due} مستحق)`;
+      dispatched = true;
     }
   }
 
@@ -82,6 +100,7 @@ async function handle(request: Request) {
     }
   }
 
+  await beat(note || "تم", dispatched);
   return Response.json({ ok: true, actions });
 }
 

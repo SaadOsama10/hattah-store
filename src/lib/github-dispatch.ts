@@ -27,22 +27,40 @@ export async function dispatchWorkflow(
   }
 }
 
-/** True when the workflow already has a queued or running run (so a tick doesn't pile up duplicates). */
-export async function hasActiveRun(workflow: "social-generate.yml" | "social-collect.yml" | "social-publish.yml"): Promise<boolean> {
+/** True when the workflow has a queued or running run that is plausibly alive. A run that stays "queued"/"in_progress"
+ * far longer than the workflow's own timeout is a GitHub-side zombie: counting it made every tick skip dispatching
+ * (nothing published for days), so only recent runs block a new dispatch. Overlap is still safe: the workflows share a
+ * concurrency group and publish.ts locks each post atomically. */
+export async function activeRunInfo(
+  workflow: "social-generate.yml" | "social-collect.yml" | "social-publish.yml"
+): Promise<{ active: boolean; staleMinutes: number | null }> {
   const token = process.env.GH_DISPATCH_TOKEN;
   const repo = process.env.GH_REPO || "SaadOsama10/hattah-store";
-  if (!token) return false;
+  if (!token) return { active: false, staleMinutes: null };
+  // Longest legitimate wait/run per state, in minutes (publish: 30 min timeout; queued behind another run: a few minutes).
+  const limits: Record<string, number> = { in_progress: 45, queued: 20 };
+  let stale: number | null = null;
   for (const status of ["in_progress", "queued"]) {
     const res = await fetch(
-      `https://api.github.com/repos/${repo}/actions/workflows/${workflow}/runs?status=${status}&per_page=1`,
+      `https://api.github.com/repos/${repo}/actions/workflows/${workflow}/runs?status=${status}&per_page=10`,
       {
         headers: { Authorization: `Bearer ${token}`, Accept: "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28" },
         cache: "no-store",
       }
     );
-    if (res.ok && ((await res.json()).total_count ?? 0) > 0) return true;
+    if (!res.ok) continue;
+    const runs = ((await res.json()).workflow_runs ?? []) as { created_at: string }[];
+    for (const r of runs) {
+      const age = Math.round((Date.now() - new Date(r.created_at).getTime()) / 60_000);
+      if (age <= limits[status]) return { active: true, staleMinutes: null };
+      stale = Math.max(stale ?? 0, age);
+    }
   }
-  return false;
+  return { active: false, staleMinutes: stale };
+}
+
+export async function hasActiveRun(workflow: "social-generate.yml" | "social-collect.yml" | "social-publish.yml"): Promise<boolean> {
+  return (await activeRunInfo(workflow)).active;
 }
 
 /** Starts the build of a manual post (text + render). Local dev can run the script directly instead of GitHub Actions. */
