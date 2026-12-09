@@ -30,6 +30,10 @@ export interface SocialSettingsRow {
   consecutive_failures: number;
   last_error: string | null;
   auto_disabled_at: string | null;
+  /** Heartbeat of /api/social/cron (migration 040); undefined/null until the first tick after it is applied */
+  last_tick_at?: string | null;
+  last_tick_note?: string | null;
+  last_dispatch_at?: string | null;
 }
 
 export interface SocialPostWithProduct {

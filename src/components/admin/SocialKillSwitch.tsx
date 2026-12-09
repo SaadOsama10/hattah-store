@@ -15,6 +15,9 @@ export function SocialKillSwitch({
   lastError,
   failures,
   late = [],
+  lastTickAt = null,
+  lastTickNote = null,
+  lastDispatchAt = null,
 }: {
   enabled: boolean;
   autoApprove: boolean;
@@ -22,6 +25,9 @@ export function SocialKillSwitch({
   lastError: string | null;
   failures: number;
   late?: { id: string; minutes: number; name: string }[];
+  lastTickAt?: string | null;
+  lastTickNote?: string | null;
+  lastDispatchAt?: string | null;
 }) {
   const router = useRouter();
   const [pending, start] = useTransition();
@@ -41,6 +47,17 @@ export function SocialKillSwitch({
     });
   }
 
+  // The real reason, when known: the trigger (pg_cron → /api/social/cron) leaves a heartbeat on every tick.
+  const minutesAgo = (iso: string | null) => (iso ? Math.max(0, Math.round((Date.now() - new Date(iso).getTime()) / 60_000)) : null);
+  const tickAge = minutesAgo(lastTickAt);
+  const dispatchAge = minutesAgo(lastDispatchAt);
+  const lateReason =
+    tickAge === null
+      ? "لا توجد نبضة مسجّلة من المشغّل بعد (pg_cron → /api/social/cron)."
+      : tickAge > 15
+        ? `المشغّل متوقف: آخر نبضة قبل ${tickAge} دقيقة. تحقّق من pg_cron في Supabase ومن CRON_SECRET في Vercel.`
+        : `آخر نبضة للمشغّل قبل ${tickAge} دقيقة${lastTickNote ? ` — ${lastTickNote}` : ""}${dispatchAge !== null ? `. آخر إطلاق لتشغيل النشر قبل ${dispatchAge} دقيقة` : ""}. إن لم يُنشر خلال دقائق راجع GitHub Actions أو استخدم «انشر الآن».`;
+
   return (
     <div dir="rtl" className="space-y-3">
       {late.length > 0 && (
@@ -57,7 +74,7 @@ export function SocialKillSwitch({
                 </li>
               ))}
             </ul>
-            <p className="text-cream-secondary">قد يكون المشغّل متأخرًا. جرّب «انشر الآن» على المنشور، أو راجع GitHub Actions.</p>
+            <p className="text-cream-secondary">{lateReason}</p>
           </div>
         </div>
       )}

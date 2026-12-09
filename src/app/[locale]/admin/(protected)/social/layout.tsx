@@ -14,6 +14,9 @@ export default async function SocialLayout({ children }: { children: React.React
         lastError={settings.last_error}
         failures={settings.consecutive_failures}
         late={late}
+        lastTickAt={settings.last_tick_at ?? null}
+        lastTickNote={settings.last_tick_note ?? null}
+        lastDispatchAt={settings.last_dispatch_at ?? null}
       />
       {children}
     </div>
