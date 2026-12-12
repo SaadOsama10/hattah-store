@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useRef, useState, useTransition } from "react";
+import { useMemo, useState, useTransition } from "react";
 import { Download, Plus, Wallet, X } from "lucide-react";
 import { useRouter } from "@/i18n/navigation";
 import { Button } from "@/components/ui/Button";
@@ -113,7 +113,6 @@ function EntryTable({
 
 export function DebtsManager({ debts }: { debts: DebtRow[] }) {
   const router = useRouter();
-  const printRef = useRef<HTMLDivElement>(null);
   const [form, setForm] = useState<FormState | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [exporting, setExporting] = useState(false);
@@ -147,10 +146,9 @@ export function DebtsManager({ debts }: { debts: DebtRow[] }) {
   }
 
   async function downloadPdf() {
-    if (!printRef.current) return;
     setExporting(true);
     try {
-      await printStatement(printRef.current);
+      await printStatement(statements);
     } finally {
       setExporting(false);
     }
@@ -173,19 +171,19 @@ export function DebtsManager({ debts }: { debts: DebtRow[] }) {
         </div>
       </div>
 
-      <div id="debts-statement" ref={printRef} className="bg-bg-primary pb-2">
+      <div className="pb-2">
         {statements.length === 0 && (
           <p className="py-12 text-center font-inter text-cream-secondary">ما في ديون مسجّلة.</p>
         )}
 
         {statements.map((s) => (
-          <div key={s.name} className="print-person mb-10">
+          <div key={s.name} className="mb-10">
             <h2 className="font-playfair text-xl text-cream">{s.name}</h2>
             <p className="mt-1 font-inter text-xs text-cream-secondary">
               لا تدخل في المبيعات ولا الأرباح ولا المشتريات
             </p>
 
-            <div className="print-card mt-4 rounded-xl bg-terracotta px-6 py-5 text-white">
+            <div className="mt-4 rounded-xl bg-terracotta px-6 py-5 text-white">
               <p className="font-inter text-sm opacity-90">الرصيد الحالي المستحق</p>
               <p className="mt-1 font-inter text-4xl font-bold"><Ltr>₺ {num(s.balance)}</Ltr></p>
             </div>
