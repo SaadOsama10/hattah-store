@@ -1,0 +1,355 @@
+"use client";
+
+import { useState, useTransition } from "react";
+import { AlertTriangle, Pause, Play, Power, Send } from "lucide-react";
+import { useRouter } from "@/i18n/navigation";
+import { Button } from "@/components/ui/Button";
+import { Toggle } from "@/components/ui/Toggle";
+import { cn } from "@/lib/cn";
+import {
+  clearBotError, getBotMessages, saveBotSettings, setBotEnabled, setConversationStatus, setOfferEnabled, suggestAutoReplies, tryBotReply,
+  type BotDashboard, type BotSettingsInput,
+} from "@/actions/bot";
+import type { BotConversation, BotMessage, BotTurn } from "@/lib/bot/types";
+
+const field = "w-full rounded-lg border border-cream/20 bg-bg-primary px-3 py-2 font-inter text-sm text-cream focus:border-terracotta focus:outline-none";
+const card = "space-y-4 rounded-2xl border border-cream/15 bg-bg-secondary p-5";
+const heading = "font-inter text-base font-semibold text-cream";
+const hint = "font-inter text-xs text-cream-secondary/70";
+const label = "flex flex-col gap-1 font-inter text-sm text-cream";
+
+const usd = (n: number) => `$${Number(n).toFixed(3)}`;
+const when = (s: string | null) =>
+  s ? new Date(s).toLocaleString("ar-EG", { timeZone: "Europe/Istanbul", day: "numeric", month: "numeric", hour: "numeric", minute: "2-digit" }) : "—";
+const SOURCE: Record<BotMessage["source"], string> = { customer: "الزبون", bot: "البوت", auto: "رد إنستغرام التلقائي", manual: "ردك اليدوي" };
+
+function stateOf(c: BotConversation): { text: string; tone: string; silent: boolean } {
+  if (c.status === "handoff") return { text: `تحوّل عالواتساب${c.handoff_reason ? `: ${c.handoff_reason}` : ""}`, tone: "text-terracotta", silent: true };
+  if (c.status === "stopped") return { text: "البوت متوقف هنا", tone: "text-terracotta-deep", silent: true };
+  if (c.paused_until && new Date(c.paused_until) > new Date()) return { text: `رديت بإيدك، ساكت لحد ${when(c.paused_until)}`, tone: "text-amber-600", silent: true };
+  return { text: "البوت بيرد", tone: "text-forest", silent: false };
+}
+
+export function BotManager({ data }: { data: BotDashboard }) {
+  const { settings: s, today } = data;
+  const router = useRouter();
+  const [pending, start] = useTransition();
+  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  const run = (fn: () => Promise<void>, done?: string) =>
+    start(async () => {
+      setMsg(null);
+      try {
+        await fn();
+        if (done) setMsg({ ok: true, text: done });
+        router.refresh();
+      } catch (e) {
+        setMsg({ ok: false, text: (e as Error).message });
+      }
+    });
+
+  const spent = Number(data.usage.find((u) => u.day === today)?.cost_usd ?? 0);
+  const overBudget = spent >= Number(s.daily_budget_usd);
+
+  function toggleBot() {
+    const question = s.enabled
+      ? "إيقاف البوت عن كل المحادثات؟"
+      : s.test_mode
+        ? "تشغيل البوت بوضع التجربة؟ رح يرد بس على الحسابات اللي حددتها."
+        : "تشغيل البوت لكل الزباين؟ وضع التجربة مطفي.";
+    if (confirm(question)) run(() => setBotEnabled(!s.enabled));
+  }
+
+  return (
+    <div dir="rtl" className="mx-auto max-w-4xl space-y-6">
+      <h1 className="font-playfair text-3xl text-cream">بوت رسائل إنستغرام</h1>
+
+      {overBudget && (
+        <Alert title="البوت واقف: وصل الحد اليومي لمصروف OpenAI">
+          صرف اليوم {usd(spent)} من {usd(s.daily_budget_usd)}. بيرجع لحاله بكرا، أو ارفع الحد من الإعدادات تحت.
+        </Alert>
+      )}
+      {s.last_error && (
+        <Alert title={`آخر خطأ (${when(s.last_error_at)})`} action={<button type="button" className="underline" onClick={() => run(clearBotError)}>تم، اخفيه</button>}>
+          <span className="break-words">{s.last_error}</span>
+        </Alert>
+      )}
+
+      <button
+        type="button"
+        onClick={toggleBot}
+        disabled={pending}
+        aria-pressed={s.enabled}
+        className={cn(
+          "flex w-full items-center justify-between gap-4 rounded-2xl border-2 px-6 py-5 text-start transition-colors disabled:opacity-60",
+          s.enabled ? "border-forest bg-forest/10" : "border-terracotta-deep bg-terracotta-deep/10"
+        )}
+      >
+        <span className="flex items-center gap-4">
+          <Power size={32} className={s.enabled ? "text-forest" : "text-terracotta-deep"} />
+          <span>
+            <span className="block font-inter text-xl font-bold text-cream">{s.enabled ? "البوت شغّال" : "البوت متوقف"}</span>
+            <span className="block font-inter text-sm text-cream-secondary/80">
+              {s.enabled
+                ? s.test_mode
+                  ? `وضع التجربة: بيرد بس على ${s.test_usernames.length} حساب`
+                  : "بيرد على كل الزباين"
+                : "ما بيرد على حدا ولا بيخزّن إشي. اضغط للتشغيل"}
+            </span>
+          </span>
+        </span>
+        <span className={cn("relative h-9 w-16 shrink-0 rounded-full", s.enabled ? "bg-forest" : "bg-cream/20")}>
+          <span className={cn("absolute top-1 h-7 w-7 rounded-full bg-bg-primary shadow transition-all", s.enabled ? "start-8" : "start-1")} />
+        </span>
+      </button>
+
+      <Toggle
+        checked={s.offer_enabled}
+        onChange={(v) => run(() => setOfferEnabled(v))}
+        label={`${s.offer_name}: ${Number(s.offer_price)} ليرة`}
+        description={s.offer_enabled ? "العرض شغّال والبوت بيذكره. اطفيه لما يخلص." : "العرض متوقف والبوت ما بيذكره."}
+      />
+
+      {msg && <p role="status" className={cn("font-inter text-sm", msg.ok ? "text-forest" : "text-terracotta-deep")}>{msg.text}</p>}
+
+      <Conversations rows={data.conversations} run={run} pending={pending} />
+      <TryBox />
+      <Usage usage={data.usage} today={today} limit={Number(s.daily_budget_usd)} />
+      <SettingsForm data={data} run={run} pending={pending} />
+    </div>
+  );
+}
+
+type Run = (fn: () => Promise<void>, done?: string) => void;
+
+function Alert({ title, children, action }: { title: string; children: React.ReactNode; action?: React.ReactNode }) {
+  return (
+    <div role="alert" className="flex items-start gap-3 rounded-2xl border-2 border-terracotta-deep bg-terracotta-deep/10 p-4 font-inter text-sm text-cream">
+      <AlertTriangle className="mt-0.5 shrink-0 text-terracotta-deep" size={22} />
+      <div className="min-w-0 space-y-1">
+        <p className="font-bold text-terracotta-deep">{title}</p>
+        <p className="text-cream-secondary">{children}</p>
+        {action}
+      </div>
+    </div>
+  );
+}
+
+function Conversations({ rows, run, pending }: { rows: BotConversation[]; run: Run; pending: boolean }) {
+  const [onlyHandoff, setOnlyHandoff] = useState(false);
+  const [open, setOpen] = useState<string | null>(null);
+  const [messages, setMessages] = useState<BotMessage[] | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const handoffs = rows.filter((r) => r.status === "handoff").length;
+  const shown = onlyHandoff ? rows.filter((r) => r.status === "handoff") : rows;
+
+  async function show(igsid: string) {
+    if (open === igsid) return setOpen(null);
+    setOpen(igsid);
+    setMessages(null);
+    setError(null);
+    try {
+      setMessages(await getBotMessages(igsid));
+    } catch (e) {
+      setError((e as Error).message);
+    }
+  }
+
+  return (
+    <section className={card}>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h2 className={heading}>المحادثات ({rows.length})</h2>
+        <button type="button" onClick={() => setOnlyHandoff((v) => !v)} aria-pressed={onlyHandoff} className={cn("rounded-full border px-3 py-1 font-inter text-xs", onlyHandoff ? "border-terracotta bg-terracotta/10 text-terracotta" : "border-cream/20 text-cream-secondary")}>
+          تحوّلوا عالواتساب ({handoffs})
+        </button>
+      </div>
+      <p className={hint}>المحادثات بتنحذف لحالها بعد 30 يوم. رسائل المحادثة الساكتة ما بتتخزّن.</p>
+      {shown.length === 0 && <p className="font-inter text-sm text-cream-secondary/70">ما في محادثات لسا.</p>}
+      <ul className="divide-y divide-cream/10">
+        {shown.map((c) => {
+          const state = stateOf(c);
+          return (
+            <li key={c.igsid} className="py-3">
+              <div className="flex flex-wrap items-center gap-3">
+                <button type="button" onClick={() => show(c.igsid)} aria-expanded={open === c.igsid} className="min-w-0 flex-1 text-start">
+                  <span dir="ltr" className="block truncate text-right font-inter text-sm font-semibold text-cream">{c.username ? `@${c.username}` : `…${c.igsid.slice(-6)}`}</span>
+                  <span className={cn("block font-inter text-xs", state.tone)}>{state.text}</span>
+                </button>
+                <span className={hint}>{when(c.last_inbound_at)}</span>
+                <button
+                  type="button"
+                  disabled={pending}
+                  onClick={() => run(() => setConversationStatus(c.igsid, state.silent ? "active" : "stopped"))}
+                  className="flex items-center gap-1 rounded-lg border border-cream/20 px-3 py-1.5 font-inter text-xs text-cream hover:border-terracotta disabled:opacity-50"
+                >
+                  {state.silent ? <><Play size={13} /> رجّع البوت</> : <><Pause size={13} /> وقّف البوت</>}
+                </button>
+              </div>
+              {open === c.igsid && (
+                <div className="mt-3 space-y-2 rounded-xl bg-bg-primary p-3 font-inter text-sm">
+                  {error && <p className="text-terracotta-deep">{error}</p>}
+                  {!messages && !error && <p className={hint}>جاري التحميل…</p>}
+                  {messages?.length === 0 && <p className={hint}>ما في رسائل مخزّنة.</p>}
+                  {messages?.map((m) => <Bubble key={m.id} source={m.source} text={m.text ?? "[صورة أو ملف]"} note={when(m.sent_at)} />)}
+                </div>
+              )}
+            </li>
+          );
+        })}
+      </ul>
+    </section>
+  );
+}
+
+function Bubble({ source, text, note }: { source: BotMessage["source"]; text: string; note?: string }) {
+  return (
+    <div className={cn("max-w-[85%] rounded-xl px-3 py-2", source === "customer" ? "me-auto bg-cream/10" : "ms-auto bg-terracotta/10")}>
+      <p className={hint}>{SOURCE[source]}{note ? ` · ${note}` : ""}</p>
+      <p dir="auto" className="whitespace-pre-line break-words text-cream">{text}</p>
+    </div>
+  );
+}
+
+function TryBox() {
+  const [turns, setTurns] = useState<(BotTurn & { note?: string })[]>([]);
+  const [text, setText] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  const [pending, start] = useTransition();
+
+  function ask() {
+    const q = text.trim();
+    if (!q || pending) return;
+    const next: (BotTurn & { note?: string })[] = [...turns, { source: "customer", kind: "text", text: q, context: null }];
+    setTurns(next);
+    setText("");
+    setError(null);
+    start(async () => {
+      const r = await tryBotReply(next.map(({ source, kind, text: t, context }) => ({ source, kind, text: t, context })));
+      if (!r.ok) return setError(r.error);
+      const label = { reply: "رد", handoff: "تحويل عالواتساب، وبيسكت بعدها", skip: "ما بيرد" }[r.reply.action];
+      setTurns([...next, { source: "bot", kind: "text", text: r.reply.text || "—", context: null, note: `${label} · ${r.reply.reason} · $${r.reply.costUsd.toFixed(5)}` }]);
+    });
+  }
+
+  return (
+    <section className={card}>
+      <div className="flex items-center justify-between">
+        <h2 className={heading}>جرّب البوت هون</h2>
+        {turns.length > 0 && <button type="button" onClick={() => { setTurns([]); setError(null); }} className="font-inter text-xs text-terracotta underline">محادثة جديدة</button>}
+      </div>
+      <p className={hint}>رد حقيقي من البوت، بس ما بينبعت لإنستغرام ولا بيتخزّن. بيشتغل حتى لو البوت متوقف.</p>
+      <div className="space-y-2" aria-live="polite">
+        {turns.map((t, i) => <Bubble key={i} source={t.source} text={t.text ?? ""} note={t.note} />)}
+        {pending && <p className={hint}>عم بيكتب…</p>}
+        {error && <p className="font-inter text-sm text-terracotta-deep">{error}</p>}
+      </div>
+      <form className="flex gap-2" onSubmit={(e) => { e.preventDefault(); ask(); }}>
+        <input value={text} onChange={(e) => setText(e.target.value)} aria-label="رسالة تجربة" placeholder="بكم هودي الأطفال؟" className={field} />
+        <Button type="submit" disabled={pending || !text.trim()} aria-label="جرّب"><Send size={16} /></Button>
+      </form>
+    </section>
+  );
+}
+
+function Usage({ usage, today, limit }: { usage: BotDashboard["usage"]; today: string; limit: number }) {
+  const t = usage.find((u) => u.day === today);
+  return (
+    <section className={card}>
+      <h2 className={heading}>مصروف OpenAI</h2>
+      <p className="font-inter text-sm text-cream">اليوم: <b>{usd(t?.cost_usd ?? 0)}</b> من {usd(limit)} · {t?.replies ?? 0} رد</p>
+      {usage.length > 0 && (
+        <table className="w-full font-inter text-sm text-cream-secondary">
+          <thead><tr className="text-start text-xs"><th className="py-1 text-start font-normal">اليوم</th><th className="text-start font-normal">الردود</th><th className="text-start font-normal">المصروف</th></tr></thead>
+          <tbody>{usage.map((u) => <tr key={u.day} className="border-t border-cream/10"><td className="py-1.5">{u.day}</td><td>{u.replies}</td><td>{usd(u.cost_usd)}</td></tr>)}</tbody>
+        </table>
+      )}
+    </section>
+  );
+}
+
+function SettingsForm({ data, run, pending }: { data: BotDashboard; run: Run; pending: boolean }) {
+  const s = data.settings;
+  const [f, setF] = useState<BotSettingsInput>({
+    test_mode: s.test_mode, test_usernames: s.test_usernames, delivery_info: s.delivery_info, payment_info: s.payment_info, extra_info: s.extra_info,
+    whatsapp: s.whatsapp, offer_name: s.offer_name, offer_price: Number(s.offer_price), offer_details: s.offer_details, offer_product_ids: s.offer_product_ids,
+    auto_reply_texts: s.auto_reply_texts, daily_reply_limit: s.daily_reply_limit, daily_budget_usd: Number(s.daily_budget_usd),
+  });
+  const [names, setNames] = useState(s.test_usernames.join("، "));
+  const [filter, setFilter] = useState("");
+  const [found, setFound] = useState<{ text: string; count: number }[] | null>(null);
+  const [findError, setFindError] = useState<string | null>(null);
+  const [finding, startFinding] = useTransition();
+  const set = (patch: Partial<BotSettingsInput>) => setF((p) => ({ ...p, ...patch }));
+  const products = data.products.filter((p) => (filter ? p.name_ar.includes(filter) : f.offer_product_ids.includes(p.id)));
+
+  function save() {
+    const input = { ...f, test_usernames: names.split(/[\s,،]+/).filter(Boolean) };
+    if (s.enabled && s.test_mode && !f.test_mode && !confirm("البوت شغّال، وإطفاء وضع التجربة يعني بيصير يرد على كل الزباين. متأكد؟")) return;
+    run(() => saveBotSettings(input), "انحفظت الإعدادات");
+  }
+
+  return (
+    <section className={card}>
+      <h2 className={heading}>الإعدادات</h2>
+      <Toggle checked={f.test_mode} onChange={(v) => set({ test_mode: v })} label="وضع التجربة" description="البوت بيرد بس على الحسابات المكتوبة تحت." />
+      <label className={label}>حسابات التجربة (اسم المستخدم، بينهم فاصلة)
+        <input dir="ltr" value={names} onChange={(e) => setNames(e.target.value)} className={field} />
+      </label>
+
+      <label className={label}>التوصيل<textarea rows={2} value={f.delivery_info} onChange={(e) => set({ delivery_info: e.target.value })} className={field} /></label>
+      <label className={label}>الدفع<input value={f.payment_info} onChange={(e) => set({ payment_info: e.target.value })} className={field} /></label>
+      <label className={label}>معلومات إضافية (اختياري)<textarea rows={2} value={f.extra_info} onChange={(e) => set({ extra_info: e.target.value })} className={field} /></label>
+      <label className={label}>واتساب<input dir="ltr" value={f.whatsapp} onChange={(e) => set({ whatsapp: e.target.value })} className={field} /></label>
+
+      <div className="grid gap-4 sm:grid-cols-[1fr_9rem]">
+        <label className={label}>اسم العرض<input value={f.offer_name} onChange={(e) => set({ offer_name: e.target.value })} className={field} /></label>
+        <label className={label}>سعره (ليرة)<input type="number" min={1} value={f.offer_price} onChange={(e) => set({ offer_price: Number(e.target.value) })} className={field} /></label>
+      </div>
+      <label className={label}>على شو بينطبق<textarea rows={2} value={f.offer_details} onChange={(e) => set({ offer_details: e.target.value })} className={field} /></label>
+      <fieldset className="space-y-2">
+        <legend className="font-inter text-sm text-cream">منتجات العرض ({f.offer_product_ids.length})</legend>
+        <input value={filter} onChange={(e) => setFilter(e.target.value)} aria-label="بحث عن منتج" placeholder="ابحث لتضيف منتج…" className={field} />
+        <div className="max-h-48 space-y-1 overflow-y-auto">
+          {products.map((p) => (
+            <label key={p.id} className="flex items-center gap-2 font-inter text-sm text-cream-secondary">
+              <input type="checkbox" checked={f.offer_product_ids.includes(p.id)} onChange={(e) => set({ offer_product_ids: e.target.checked ? [...f.offer_product_ids, p.id] : f.offer_product_ids.filter((x) => x !== p.id) })} />
+              {p.name_ar}
+            </label>
+          ))}
+        </div>
+      </fieldset>
+
+      <div className="grid gap-4 sm:grid-cols-2">
+        <label className={label}>أقصى عدد ردود باليوم لكل زبون<input type="number" min={1} max={100} value={f.daily_reply_limit} onChange={(e) => set({ daily_reply_limit: Number(e.target.value) })} className={field} /></label>
+        <label className={label}>الحد اليومي لمصروف OpenAI ($)<input type="number" min={0} step={0.1} value={f.daily_budget_usd} onChange={(e) => set({ daily_budget_usd: Number(e.target.value) })} className={field} /></label>
+      </div>
+
+      <fieldset className="space-y-2">
+        <legend className="font-inter text-sm text-cream">نصوص الرد التلقائي من إنستغرام</legend>
+        <p className={hint}>هاي النصوص ما بتنحسب ردك اليدوي، فالبوت ما بيسكت بسببها. أي رد بيوصل خلال 7 ثواني من رسالة الزبون بينحسب تلقائي كمان.</p>
+        {f.auto_reply_texts.map((t, i) => (
+          <div key={i} className="flex items-start gap-2">
+            <textarea rows={2} value={t} onChange={(e) => set({ auto_reply_texts: f.auto_reply_texts.map((x, j) => (j === i ? e.target.value : x)) })} className={field} aria-label={`نص تلقائي ${i + 1}`} />
+            <button type="button" className="font-inter text-xs text-terracotta-deep underline" onClick={() => set({ auto_reply_texts: f.auto_reply_texts.filter((_, j) => j !== i) })}>احذف</button>
+          </div>
+        ))}
+        <div className="flex gap-4 font-inter text-xs text-terracotta">
+          <button type="button" className="underline" onClick={() => set({ auto_reply_texts: [...f.auto_reply_texts, ""] })}>أضف نص</button>
+          <button type="button" className="underline" disabled={finding} onClick={() => startFinding(async () => {
+            const r = await suggestAutoReplies();
+            setFindError(r.ok ? null : r.error);
+            setFound(r.ok ? r.texts : null);
+          })}>{finding ? "عم بدوّر…" : "دوّر عليها بالمحادثات"}</button>
+        </div>
+        {findError && <p className="font-inter text-xs text-terracotta-deep">{findError}</p>}
+        {found && found.filter((x) => !f.auto_reply_texts.includes(x.text)).map((x) => (
+          <button key={x.text} type="button" onClick={() => set({ auto_reply_texts: [...f.auto_reply_texts, x.text] })} className="block w-full whitespace-pre-line rounded-lg border border-dashed border-cream/25 p-2 text-start font-inter text-xs text-cream-secondary hover:border-terracotta">
+            + {x.text} <span className="text-cream-secondary/60">(تكرر بـ {x.count} محادثات)</span>
+          </button>
+        ))}
+        {found?.length === 0 && <p className={hint}>ما لقيت نص متكرر.</p>}
+      </fieldset>
+
+      <Button type="button" onClick={save} disabled={pending}>احفظ الإعدادات</Button>
+    </section>
+  );
+}

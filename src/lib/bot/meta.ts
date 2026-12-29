@@ -2,7 +2,7 @@ import "server-only";
 import { createHmac, timingSafeEqual } from "crypto";
 
 // Instagram DMs use their own token (IG_BOT_TOKEN). The publishing token (META_ACCESS_TOKEN) is never touched here.
-const GRAPH = () => `https://graph.facebook.com/${process.env.META_GRAPH_VERSION || "v25.0"}`;
+const GRAPH = () => `${process.env.BOT_GRAPH_BASE || "https://graph.facebook.com"}/${process.env.META_GRAPH_VERSION || "v25.0"}`;
 
 function env(name: string): string {
   const v = process.env[name]?.trim();
@@ -64,6 +64,34 @@ export async function sendInstagramText(recipientId: string, text: string): Prom
     await botPageToken()
   );
   return r.message_id ?? null;
+}
+
+/** Username of whoever sent a message. Null when Meta does not return it. */
+export async function senderUsername(mid: string): Promise<string | null> {
+  try {
+    const r = await graph<{ from?: { username?: string } }>("GET", mid, { fields: "from" }, await botPageToken());
+    return r.from?.username?.toLowerCase() ?? null;
+  } catch (e) {
+    console.warn("[ig-bot] username lookup:", (e as Error).message);
+    return null;
+  }
+}
+
+/** The store's own texts that went out word for word in several conversations: candidates for automatic replies. */
+export async function repeatedOutgoingTexts(): Promise<{ text: string; count: number }[]> {
+  const me = env("META_IG_USER_ID");
+  const r = await graph<{ data?: { messages?: { data?: { message?: string; from?: { id: string } }[] } }[] }>(
+    "GET",
+    `${env("META_PAGE_ID")}/conversations`,
+    { platform: "instagram", limit: "25", fields: "messages.limit(15){message,from}" },
+    await botPageToken()
+  );
+  const seen = new Map<string, number>();
+  for (const c of r.data ?? []) {
+    const texts = new Set((c.messages?.data ?? []).filter((m) => m.from?.id === me && m.message?.trim()).map((m) => m.message!.trim()));
+    texts.forEach((t) => seen.set(t, (seen.get(t) ?? 0) + 1));
+  }
+  return [...seen].filter(([, n]) => n >= 2).map(([text, count]) => ({ text, count })).sort((a, b) => b.count - a.count).slice(0, 15);
 }
 
 type AppSubscription = { object: string; active?: boolean; fields?: { name: string }[] };

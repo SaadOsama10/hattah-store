@@ -284,3 +284,8 @@ create policy "Public can view product images"
 -- Social media automation (migration 013) — see /automation.
 -- ─────────────────────────────────────────────────────────────
 -- (full definition lives in supabase/migrations/013_add_social_posts.sql)
+
+-- ─────────────────────────────────────────────────────────────
+-- Instagram DM assistant (migration 042) — see src/lib/bot.
+-- ─────────────────────────────────────────────────────────────
+-- (full definition lives in supabase/migrations/042_instagram_bot.sql)
