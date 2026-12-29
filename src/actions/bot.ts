@@ -4,6 +4,7 @@ import { assertAdminSession } from "@/lib/admin-auth";
 import { getServiceSupabaseClient } from "@/lib/supabase/service";
 import { think } from "@/lib/bot/brain";
 import { loadSettings } from "@/lib/bot/engine";
+import { hearVoice, seePhotos } from "@/lib/bot/customer-media";
 import { isEmojiOnly, resolveMedia } from "@/lib/bot/media";
 import { repeatedOutgoingTexts } from "@/lib/bot/meta";
 import { istanbulDay, type BotConversation, type BotMessage, type BotSettings, type BotTurn, type BotUsage } from "@/lib/bot/types";
@@ -126,6 +127,23 @@ export async function clearBotError(): Promise<void> {
   await patchSettings({ last_error: null, last_error_at: null });
 }
 
+/** Reads a picture or voice file for the test box, as if a customer sent it. The file is not saved. */
+export async function tryBotFile(form: FormData) {
+  await assertAdminSession();
+  try {
+    const file = form.get("file") as File;
+    const text = String(form.get("text") ?? "").trim().slice(0, 1000) || null;
+    if (!(file instanceof File) || file.size > 8e6) throw new Error("الملف أكبر من 8 ميغا");
+    const settings = await loadSettings();
+    const seen = file.type.startsWith("image/")
+      ? await seePhotos([`data:${file.type};base64,${Buffer.from(await file.arrayBuffer()).toString("base64")}`], text, settings)
+      : await hearVoice(file, settings);
+    return { ok: true as const, turn: { source: "customer" as const, kind: "attachment" as const, ...seen } };
+  } catch (e) {
+    return { ok: false as const, error: (e as Error).message };
+  }
+}
+
 /** The bot's real reply to a typed message. Nothing is sent to Instagram or saved, but the OpenAI cost counts. */
 export async function tryBotReply(turns: BotTurn[]) { // media_key = the post a turn pretends to reply to
   await assertAdminSession();
@@ -133,6 +151,7 @@ export async function tryBotReply(turns: BotTurn[]) { // media_key = the post a 
     const settings = await loadSettings();
     const clean = await Promise.all(
       turns.slice(-12).map(async (t) => {
+        if (/^(?:photo|voice)/.test(t.media_key ?? "")) return { ...t, text: t.text?.slice(0, 1000) ?? null }; // already read by tryBotFile
         const turn = { source: t.source, kind: "text" as const, text: (t.text ?? "").slice(0, 1000), context: null };
         if (!t.media_key || !/^\d+$/.test(t.media_key)) return turn;
         const origin = "رد على ستوري من حساب المتجر";

@@ -12,6 +12,13 @@ export function moneyIn(text: string): number[] {
   return out;
 }
 
+const BIDI_RE = /[\u200E\u200F\u202A-\u202E\u2066-\u2069]/g;
+export const stripBidi = (s: string) => s.replace(BIDI_RE, "");
+
+/** Phone numbers read left to right inside Arabic text: isolated (LRI…PDI), with LRM for apps that ignore isolates. */
+export const ltrPhones = (text: string) =>
+  stripBidi(text).replace(/(https?:\/\/\S+)|\+?\d[\d ]{8,}\d/g, (m, url) => (url ? m : `\u2066\u200E${m}\u200E\u2069`));
+
 const URL_RE = /(?:https?:\/\/|www\.)[^\s<>"'،)]+/gi;
 const EMOJI_RE = /\p{Extended_Pictographic}(?:\uFE0F|\p{Emoji_Modifier}|\u200D\p{Extended_Pictographic})*/gu;
 export const MAX_BYTES = 950; // Instagram rejects a text over 1000 bytes; Arabic letters take 2.

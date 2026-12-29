@@ -1,10 +1,13 @@
 import { isAdminAuthenticated } from "@/lib/admin-auth";
-import { connectionStatus, connectWebhook, liveStoryIds, repliedStoryId } from "@/lib/bot/meta";
+import { connectionStatus, connectWebhook, liveStoryIds, quotedMessage, repliedStoryId } from "@/lib/bot/meta";
 import { getServiceSupabaseClient } from "@/lib/supabase/service";
+import { seePhotos } from "@/lib/bot/customer-media";
+import { loadSettings } from "@/lib/bot/engine";
+import { download } from "@/lib/bot/media";
 import { SITE_URL } from "@/lib/site";
 
 export const dynamic = "force-dynamic";
-export const maxDuration = 30;
+export const maxDuration = 60;
 
 // Admin only. GET: token scopes + subscription state (never a token value).
 // POST ?action=webhook: (re)connect the webhook, Instagram messages only.
@@ -15,6 +18,16 @@ async function run(work: () => Promise<unknown>) {
   } catch (e) {
     return Response.json({ ok: false, error: (e as Error).message }, { status: 502 });
   }
+}
+
+/** Runs the last picture customers sent through recognition again: product names only, nothing is stored or sent. */
+async function lastPhoto() {
+  const db = getServiceSupabaseClient();
+  const { data } = await db.from("bot_messages").select("mid").eq("source", "customer").eq("kind", "attachment").order("id", { ascending: false }).limit(1).maybeSingle();
+  const image = await download(data?.mid ? (await quotedMessage(data.mid))?.image : null);
+  const seen = await seePhotos([image], null, await loadSettings());
+  const { data: products } = await db.from("products").select("name_ar").in("id", seen.product_ids ?? []);
+  return { downloaded: !!image, result: seen.media_key, products: products?.map((p) => p.name_ar) };
 }
 
 /** Are the stories live now linked to products, and do the ids customers' replies carry match ours? Counts and ids only. */
@@ -34,7 +47,9 @@ async function storyLinks() {
 }
 
 // GET ?check=stories: the links above.
-export const GET = (request: Request) => run(new URL(request.url).searchParams.get("check") === "stories" ? storyLinks : connectionStatus);
+// GET ?check=photo: recognition of the last customer picture.
+const CHECKS: Record<string, () => Promise<unknown>> = { stories: storyLinks, photo: lastPhoto };
+export const GET = (request: Request) => run(CHECKS[new URL(request.url).searchParams.get("check") ?? ""] ?? connectionStatus);
 
 export function POST(request: Request) {
   const action = new URL(request.url).searchParams.get("action");

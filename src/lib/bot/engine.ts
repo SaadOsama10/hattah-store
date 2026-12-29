@@ -1,8 +1,10 @@
 import "server-only";
 import { getServiceSupabaseClient } from "@/lib/supabase/service";
 import { sendInstagramText, senderUsername } from "@/lib/bot/meta";
-import { isEmojiOnly, mediaRef, resolveMedia } from "@/lib/bot/media";
-import { outageText, think, whatsappLine } from "@/lib/bot/brain";
+import { hearVoice, photoFailed, seePhotos, voiceFailed, type Seen } from "@/lib/bot/customer-media";
+import { download, fetchMedia, isEmojiOnly, mediaRef, resolveMedia } from "@/lib/bot/media";
+import { outageText, think } from "@/lib/bot/brain";
+import { stripBidi } from "@/lib/bot/guard";
 import { istanbulDay, type BotConversation, type BotMessage, type BotSettings } from "@/lib/bot/types";
 
 const HOUR = 3600e3;
@@ -42,7 +44,7 @@ export interface IgEvent {
 
 const db = () => getServiceSupabaseClient();
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
-const squash = (s: string | null | undefined) => (s ?? "").replace(/\s+/g, " ").trim();
+const squash = (s: string | null | undefined) => stripBidi(s ?? "").replace(/\s+/g, " ").trim();
 const iso = (ms = Date.now()) => new Date(ms).toISOString();
 
 function must<T>(r: { data: T; error: { message: string } | null }): T {
@@ -123,7 +125,10 @@ async function handleInbound(e: IgEvent) {
   const attachments = e.message?.attachments ?? [];
   const text = (e.message?.text ?? e.postback?.title ?? "").trim().slice(0, 1000);
   if (!text && attachments.length > 0 && attachments.every((a) => a.type === "story_mention")) return; // a mention is not a question
-  const ref = mediaRef(e);
+  const photos = attachments.filter((a) => a.type === "image").map((a) => a.payload?.url);
+  const voice = attachments.find((a) => a.type === "audio")?.payload?.url;
+  const own = photos.length ? "photo" : voice ? "voice" : null; // the customer's own file says more than what it replies to
+  const ref = own ? null : mediaRef(e);
   if (!text && !attachments.length && !e.message?.is_unsupported && !ref) return;
 
   let settings: BotSettings;
@@ -148,18 +153,23 @@ async function handleInbound(e: IgEvent) {
   const context = [
     ref?.origin,
     ref?.caption ? `نصه: «${ref.caption.replace(/\s+/g, " ").slice(0, 120)}»` : "",
-    text && attachments.length && !ref ? "مع الرسالة صورة أو ملف لا يمكنك رؤيته" : "",
   ].filter(Boolean).join("، ");
   const reaction = !!e.message?.reply_to?.story && isEmojiOnly(text); // ❤️ on a story: no reply, but its product is remembered
   const { data: row, error } = await db()
     .from("bot_messages")
-    .insert({ igsid, mid, source: "customer", kind: e.postback ? "postback" : text ? "text" : "attachment", text: text || null, context: context || null, media_key: ref?.key ?? null, handled: reaction, sent_at: iso(at) })
+    .insert({ igsid, mid, source: "customer", kind: e.postback ? "postback" : text ? "text" : "attachment", text: text || null, context: context || null, media_key: own ?? ref?.key ?? null, handled: reaction, sent_at: iso(at) })
     .select("id")
     .single();
   if (error?.code === "23505") return; // Meta delivered it twice
   if (error) throw new Error(`db: ${error.message}`);
 
-  const recognised = ref
+  const recognised = own
+    ? (await repliesToday(igsid)) >= settings.daily_reply_limit
+      ? db().from("bot_messages").update({ product_ids: [] }).eq("id", row!.id) // no reply will follow, so nothing is sent to OpenAI
+      : understand(own, photos, voice, text || null, settings).then(async (seen) => {
+          must(await db().from("bot_messages").update(seen).eq("id", row!.id));
+        })
+    : ref
     ? resolveMedia(ref, settings)
         .catch((err) => {
           console.error("[ig-bot] media:", (err as Error).message); // unknown product: the bot asks
@@ -171,6 +181,7 @@ async function handleInbound(e: IgEvent) {
     : null;
   await Promise.all([sleep(DEBOUNCE_MS), recognised]);
   if (reaction) return;
+  await waitForMedia(igsid);
   const newest = must(await db().from("bot_messages").select("id").eq("igsid", igsid).eq("source", "customer").eq("handled", false).order("id", { ascending: false }).limit(1));
   if (newest?.[0]?.id !== row!.id) return; // a later message answers for all of them
 
@@ -180,6 +191,36 @@ async function handleInbound(e: IgEvent) {
   } finally {
     await db().from("bot_conversations").update({ lock_until: null }).eq("igsid", igsid);
   }
+}
+
+/** Reads a picture or voice message. A failure is remembered as such, and the bot asks the customer instead. */
+async function understand(own: "photo" | "voice", photos: (string | undefined)[], voice: string | undefined, text: string | null, settings: BotSettings): Promise<Seen> {
+  try {
+    if (own === "voice") return await hearVoice(await fetchMedia(voice), settings);
+    return await seePhotos(await Promise.all(photos.slice(0, 4).map(download)), text, settings);
+  } catch (err) {
+    const message = (err as Error).message;
+    console.error("[ig-bot] customer media:", message);
+    await db().from("bot_settings").update({ last_error: message.slice(0, 500), last_error_at: iso() }).eq("id", 1);
+    return own === "voice" ? voiceFailed : photoFailed(text);
+  }
+}
+
+/** Pictures sent one after the other are read side by side: wait for all of them (product_ids is null until then). */
+async function waitForMedia(igsid: string) {
+  for (let i = 0; i < 40; i++) {
+    const { count } = await db().from("bot_messages").select("id", { count: "exact", head: true })
+      .eq("igsid", igsid).eq("handled", false).not("media_key", "is", null).is("product_ids", null).gte("sent_at", iso(Date.now() - 60e3));
+    if (!count) return;
+    await sleep(1000);
+  }
+}
+
+async function repliesToday(igsid: string): Promise<number> {
+  const { count } = await db()
+    .from("bot_messages").select("id", { count: "exact", head: true })
+    .eq("igsid", igsid).eq("source", "bot").gte("sent_at", new Date(`${istanbulDay()}T00:00:00+03:00`).toISOString());
+  return count ?? 0;
 }
 
 async function answer(igsid: string) {
@@ -203,10 +244,7 @@ async function answer(igsid: string) {
   if (autoAfter && pending.every((m) => m.kind === "postback")) return void (await done());
 
   const day = istanbulDay();
-  const { count } = await db()
-    .from("bot_messages").select("id", { count: "exact", head: true })
-    .eq("igsid", igsid).eq("source", "bot").gte("sent_at", new Date(`${day}T00:00:00+03:00`).toISOString());
-  if ((count ?? 0) >= settings.daily_reply_limit) return void (await done());
+  if ((await repliesToday(igsid)) >= settings.daily_reply_limit) return void (await done());
 
   const usage = must(await db().from("bot_usage").select("cost_usd").eq("day", day).maybeSingle());
   if (Number(usage?.cost_usd ?? 0) >= Number(settings.daily_budget_usd)) {
@@ -215,21 +253,12 @@ async function answer(igsid: string) {
   }
 
   let reply;
-  if (pending.every((m) => m.kind === "attachment" && !m.media_key)) {
-    reply = {
-      action: "handoff" as const, knew: true, reason: "صورة أو صوت",
-      text: `${conversation.greeted ? "" : "معك المساعد الآلي لحَطّة 🤍\n"}ما بقدر أشوف الصور أو أسمع الصوت، ابعتها عالواتساب${
-        history.some((m) => m.source === "bot" && m.text?.includes("wa.me/")) ? "، أو اكتبلي سؤالك هون." : ` وبنساعدك فورًا:\n${whatsappLine(settings)}`
-      }`,
-    };
-  } else {
-    try {
-      reply = await think(history, settings, conversation.greeted);
-    } catch (err) {
-      await done();
-      await notifyOutage(conversation, settings);
-      throw err;
-    }
+  try {
+    reply = await think(history, settings, conversation.greeted);
+  } catch (err) {
+    await done();
+    await notifyOutage(conversation, settings);
+    throw err;
   }
 
   if (reply.action === "skip") return void (await done());

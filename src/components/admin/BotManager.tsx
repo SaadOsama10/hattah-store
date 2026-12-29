@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/Button";
 import { Toggle } from "@/components/ui/Toggle";
 import { cn } from "@/lib/cn";
 import {
-  clearBotError, clearComplaint, getBotMessages, saveBotSettings, setBotEnabled, setConversationStatus, setOfferEnabled, suggestAutoReplies, tryBotReply,
+  clearBotError, clearComplaint, getBotMessages, saveBotSettings, setBotEnabled, setConversationStatus, setOfferEnabled, suggestAutoReplies, tryBotFile, tryBotReply,
   type BotDashboard, type BotSettingsInput,
 } from "@/actions/bot";
 import type { BotConversation, BotMessage, BotTurn } from "@/lib/bot/types";
@@ -226,23 +226,40 @@ function TryBox({ posts }: { posts: BotDashboard["posts"] }) {
   const [post, setPost] = useState("");
   const [turns, setTurns] = useState<(BotTurn & { note?: string })[]>([]);
   const [text, setText] = useState("");
+  const [file, setFile] = useState<File | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
 
   function ask() {
     const q = text.trim();
-    if (!q || pending) return;
+    if ((!q && !file) || pending) return;
+    if (file) {
+      const form = new FormData();
+      form.set("file", file);
+      form.set("text", q);
+      setError(null);
+      start(async () => {
+        const r = await tryBotFile(form);
+        if (!r.ok) return setError(r.error);
+        setFile(null);
+        setText("");
+        await reply([...turns, { ...r.turn, note: r.turn.context ?? undefined }]);
+      });
+      return;
+    }
     const next: (BotTurn & { note?: string })[] = [...turns, { source: "customer", kind: "text", text: q, context: null, media_key: post || null, note: post ? `رد على ${posts.find((p) => p.id === post)?.label}` : undefined }];
     setPost("");
-    setTurns(next);
     setText("");
     setError(null);
-    start(async () => {
-      const r = await tryBotReply(next.map(({ source, kind, text: t, context, media_key }) => ({ source, kind, text: t, context, media_key })));
+    start(() => reply(next));
+  }
+
+  async function reply(next: (BotTurn & { note?: string })[]) {
+      setTurns(next);
+      const r = await tryBotReply(next.map(({ source, kind, text: t, context, media_key, product_ids }) => ({ source, kind, text: t, context, media_key, product_ids })));
       if (!r.ok) return setError(r.error);
       const label = { reply: "رد", handoff: "توجيه عالواتساب", complaint: "شكوى، بيطلعلك تنبيه", skip: "ما بيرد" }[r.reply.action];
       setTurns([...next, { source: "bot", kind: "text", text: r.reply.text || "—", context: null, note: `${label} · ${r.reply.reason} · $${r.reply.costUsd.toFixed(5)}` }]);
-    });
   }
 
   return (
@@ -253,7 +270,7 @@ function TryBox({ posts }: { posts: BotDashboard["posts"] }) {
       </div>
       <p className={hint}>رد حقيقي من البوت، بس ما بينبعت لإنستغرام ولا بيتخزّن. بيشتغل حتى لو البوت متوقف.</p>
       <div className="space-y-2" aria-live="polite">
-        {turns.map((t, i) => <Bubble key={i} source={t.source} text={t.text ?? ""} note={t.note} />)}
+        {turns.map((t, i) => <Bubble key={i} source={t.source} text={t.text ?? "[صورة أو صوت]"} note={t.note} />)}
         {pending && <p className={hint}>عم بيكتب…</p>}
         {error && <p className="font-inter text-sm text-terracotta-deep">{error}</p>}
       </div>
@@ -261,9 +278,13 @@ function TryBox({ posts }: { posts: BotDashboard["posts"] }) {
         <option value="">رسالة عادية (مش رد على ستوري أو منشور)</option>
         {posts.map((p) => <option key={p.id} value={p.id}>كأنه رد على {p.label}</option>)}
       </select>
+      <label className={label}>صورة أو رسالة صوتية (اختياري)
+        <input key={file ? "chosen" : "empty"} type="file" accept="image/jpeg,image/png,image/webp,audio/*" onChange={(e) => setFile(e.target.files?.[0] ?? null)} className={field} />
+      </label>
+      {file && <p className={hint}>{file.name}</p>}
       <form className="flex gap-2" onSubmit={(e) => { e.preventDefault(); ask(); }}>
         <input value={text} onChange={(e) => setText(e.target.value)} aria-label="رسالة تجربة" placeholder="بكم هودي الأطفال؟" className={field} />
-        <Button type="submit" disabled={pending || !text.trim()} aria-label="جرّب"><Send size={16} /></Button>
+        <Button type="submit" disabled={pending || (!text.trim() && !file)} aria-label="جرّب"><Send size={16} /></Button>
       </form>
     </section>
   );
