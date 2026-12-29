@@ -1,0 +1,94 @@
+import "server-only";
+import { createHmac, timingSafeEqual } from "crypto";
+
+// Instagram DMs use their own token (IG_BOT_TOKEN). The publishing token (META_ACCESS_TOKEN) is never touched here.
+const GRAPH = () => `https://graph.facebook.com/${process.env.META_GRAPH_VERSION || "v25.0"}`;
+
+function env(name: string): string {
+  const v = process.env[name]?.trim();
+  if (!v) throw new Error(`${name} غير مضبوط في Vercel`);
+  return v;
+}
+
+export function safeEqual(a: string, b: string): boolean {
+  const x = Buffer.from(a);
+  const y = Buffer.from(b);
+  return x.length === y.length && timingSafeEqual(x, y);
+}
+
+/** Derived from the app secret, so there is no extra secret to keep in sync between Meta and Vercel. */
+export function verifyToken(): string {
+  return createHmac("sha256", env("META_APP_SECRET")).update("ig-bot-webhook-verify").digest("hex");
+}
+
+export function isValidSignature(rawBody: string, header: string | null): boolean {
+  const expected = `sha256=${createHmac("sha256", env("META_APP_SECRET")).update(rawBody, "utf8").digest("hex")}`;
+  return safeEqual(header ?? "", expected);
+}
+
+export async function graph<T = Record<string, unknown>>(
+  method: "GET" | "POST",
+  path: string,
+  params: Record<string, string>,
+  token: string
+): Promise<T> {
+  const url = new URL(`${GRAPH()}/${path}`);
+  const body = new URLSearchParams();
+  for (const [k, v] of Object.entries(params)) (method === "GET" ? url.searchParams : body).set(k, v);
+  const res = await fetch(url, {
+    method,
+    headers: { Authorization: `Bearer ${token}` },
+    body: method === "POST" ? body : undefined,
+    signal: AbortSignal.timeout(15000),
+  });
+  const json = await res.json().catch(() => ({}));
+  if (!res.ok || json.error) {
+    const e = json.error ?? {};
+    throw new Error(`Meta: ${e.message ?? res.statusText} (code ${e.code ?? res.status}${e.error_subcode ? `/${e.error_subcode}` : ""})`);
+  }
+  return json as T;
+}
+
+/** The Page token behind the bot token: Instagram messaging endpoints hang off the Page. */
+export async function botPageToken(): Promise<string> {
+  const r = await graph<{ access_token?: string }>("GET", env("META_PAGE_ID"), { fields: "access_token" }, env("IG_BOT_TOKEN"));
+  if (!r.access_token) throw new Error("Meta لم يُرجع توكن الصفحة (تحقّق من صلاحيات IG_BOT_TOKEN)");
+  return r.access_token;
+}
+
+export async function sendInstagramText(recipientId: string, text: string): Promise<string | null> {
+  const r = await graph<{ message_id?: string }>(
+    "POST",
+    `${env("META_PAGE_ID")}/messages`,
+    { recipient: JSON.stringify({ id: recipientId }), message: JSON.stringify({ text }), messaging_type: "RESPONSE" },
+    await botPageToken()
+  );
+  return r.message_id ?? null;
+}
+
+/** Points the app's Instagram webhook at this site and subscribes the Page to it. Safe to repeat. */
+export async function connectWebhook(callbackUrl: string) {
+  const { app_id: appId } = (
+    await graph<{ data: { app_id: string } }>("GET", "debug_token", { input_token: env("IG_BOT_TOKEN") }, env("IG_BOT_TOKEN"))
+  ).data;
+  await graph(
+    "POST",
+    `${appId}/subscriptions`,
+    { object: "instagram", callback_url: callbackUrl, verify_token: verifyToken(), fields: "messages,messaging_postbacks" },
+    `${appId}|${env("META_APP_SECRET")}`
+  );
+  const token = await botPageToken();
+  // Page subscriptions are per app: this does not affect Business Suite or its automatic replies.
+  await graph("POST", `${env("META_PAGE_ID")}/subscribed_apps`, { subscribed_fields: "messages,messaging_postbacks" }, token);
+}
+
+/** Token scopes and subscription state; never returns a token value. */
+export async function connectionStatus() {
+  const token = env("IG_BOT_TOKEN");
+  const { data } = await graph<{ data: { app_id: string; is_valid: boolean; expires_at?: number; scopes?: string[] } }>(
+    "GET", "debug_token", { input_token: token }, token
+  );
+  const app = await graph("GET", `${data.app_id}/subscriptions`, {}, `${data.app_id}|${env("META_APP_SECRET")}`);
+  const page = await graph("GET", `${env("META_PAGE_ID")}/subscribed_apps`, {}, await botPageToken());
+  return { valid: data.is_valid, expiresAt: data.expires_at ?? 0, scopes: data.scopes ?? [], app, page };
+}
