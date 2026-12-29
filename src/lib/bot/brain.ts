@@ -2,7 +2,8 @@ import "server-only";
 import { getServiceSupabaseClient } from "@/lib/supabase/service";
 import { SITE_URL } from "@/lib/site";
 import { shortIdFromSlug } from "@/lib/slug";
-import { fold, productsById, searchProducts, tokens } from "@/lib/bot/catalog";
+import { addressOf, wrongAddress, type Address } from "@/lib/bot/address";
+import { fold, misplacedPrice, productsById, searchProducts, tokens, type Shown } from "@/lib/bot/catalog";
 import { collectNumbers, MAX_BYTES, byteLength, ltrPhones, moneyIn, tidy, violation, type Allowed } from "@/lib/bot/guard";
 import { istanbulDay, type BotQuestion, type BotSettings, type BotTurn } from "@/lib/bot/types";
 
@@ -36,9 +37,9 @@ const GREETING: Record<Lang, string> = {
 };
 // Ready answers for when the model's own wording is refused twice.
 const ASK_WHATSAPP: Record<Lang, string[]> = {
-  ar: ["لتفاصيل أدق تواصل معنا عالواتساب وبنساعدك فورًا 🤍", "هالتفصيلة بيأكدلك إياها فريقنا مباشرة عالواتساب 🤍", "ابعتلنا عالواتساب وبنعطيك كل التفاصيل 🤍"],
-  tr: ["Ayrıntılar için bize WhatsApp'tan yazın, hemen yardımcı olalım 🤍", "Bu detayı ekibimiz WhatsApp'tan sizin için netleştirsin 🤍", "WhatsApp'tan yazın, tüm detayları paylaşalım 🤍"],
-  en: ["Message us on WhatsApp and we'll help you with the details right away 🤍", "Our team will confirm this detail for you on WhatsApp 🤍", "Write to us on WhatsApp and we'll share all the details 🤍"],
+  ar: ["ابعتلنا عالواتساب وفريقنا بيعطيك كل التفاصيل 🤍", "تواصل معنا عالواتساب وبيجاوبك الفريق مباشرة 🤍", "راسلنا عالواتساب وبنساعدك هناك 🤍"],
+  tr: ["Ayrıntılar için bize WhatsApp'tan yazın, hemen yardımcı olalım 🤍", "Bize WhatsApp'tan ulaşın, ekibimiz sorunuzu orada yanıtlasın 🤍", "WhatsApp'tan yazın, tüm detayları paylaşalım 🤍"],
+  en: ["Message us on WhatsApp and we'll help you with the details right away 🤍", "Send us your question on WhatsApp and our team will answer you there 🤍", "Write to us on WhatsApp and we'll share all the details 🤍"],
 };
 const SAME_NUMBER: Record<Lang, string> = { ar: "على نفس الرقم اللي فوق", tr: "Yukarıdaki numaradan ulaşabilirsiniz", en: "Same number as above" };
 const SORRY: Record<Lang, string> = {
@@ -72,14 +73,16 @@ const WHICH_PRODUCT: Record<"photo" | "voice" | "file", Record<Lang, string>> = 
   },
 };
 const PRIVATE_PHOTO: Record<Lang, string> = {
-  ar: "وصلتني 🤍 الدفع والمعلومات الشخصية بيتابعها الفريق عالواتساب بس، ابعتها هناك وبيأكدولك",
+  ar: "وصلتني 🤍 الدفع والمعلومات الشخصية بيتابعها الفريق عالواتساب بس، ابعتها هناك وبيجاوبك الفريق",
   tr: "Ulaştı 🤍 Ödeme ve kişisel bilgilerle yalnızca ekibimiz WhatsApp'tan ilgileniyor, lütfen oradan gönderin",
   en: "Got it 🤍 Payments and personal details are handled only by our team on WhatsApp, please send it there",
 };
+// Arabic typed in Latin letters: "bkm el shal", "3andkom hoodie?"
+const ARABIZI_RE = /\b(?:bkm|bikam|bekam|b2adesh|shu|sho|shou|bdi|bade|badde|badi|marhaba|salam|habibi|kif|kifak|wen|wein)\b|\b[a-z]*[37][a-z]{3,}/i;
 /** The language of the customer's last words; Arabic when there are none. */
 function languageOf(turns: BotTurn[]): Lang {
   const said = turns.filter((t) => t.source === "customer").map((t) => t.text ?? "").findLast((t) => /\p{L}{2}/u.test(t)) ?? "";
-  if (!said || /[\u0600-\u06FF]/.test(said)) return "ar";
+  if (!said || /[\u0600-\u06FF]/.test(said) || ARABIZI_RE.test(said)) return "ar";
   return /[çğışöüİ]|\b(?:merhaba|selam|fiyat|kadar|var|bu)\b/i.test(said) ? "tr" : "en";
 }
 
@@ -107,30 +110,48 @@ const INSTRUCTIONS = `أنت المساعد الآلي لمتجر حَطّة (HA
 - لهجة فلسطينية بسيطة ودافية، متل صاحب محل بيحكي مع زبون. من سطر لتلات أسطر قصيرة. إيموجي واحد بالكثير، والأفضل بدون.
 - إذا آخر رسالة من الزبون بالتركي رد بالتركي، وإذا بالإنجليزي رد بالإنجليزي، وغير هيك بالفلسطيني.
 - جاوب على السؤال مباشرة بأول سطر. ابعت رابط المنتج لما يفيد (رابط واحد، ولحاله بسطر). اسأل سؤال واحد بس كل مرة، وبس إذا في داعي.
+- الزبون اللي بيكتب عربي بحروف إنجليزية ("bkm el shal") رد عليه بالفلسطيني بحروف عربية.
+- قبل ما تعتمد الرد، اقرأه كأنك موظف مبيعات فلسطيني بيحكيه بصوته: جمل طبيعية وقصيرة، مش ترجمة حرفية ولا كلام رسمي. إذا جملة ما بتنحكى هيك بالمحل، غيّرها.
 - لا تعرّف عن حالك ولا تكتب ترحيب طويل: التعريف بينضاف تلقائيًا. بدون نجوم أو عناوين أو قوائم طويلة.
-- إذا في كذا منتج مطابق، اذكر الاسم والسعر لتلاتة بالكثير، أو احكي السعر المشترك واسأل أي تصميم بيحب.
+
+## مخاطبة الزبون
+- لا تفترض إن الزبون شب أو بنت: لا من اسمه، ولا من صورته، ولا من المنتج (الثوب أو الشال ممكن يكون هدية).
+- احكي بصيغة عامة بتزبط للكل: "بدك"، "أي مقاس بدك؟"، "أي واحد بتقصد؟"، "ابعتلنا"، "احكي معنا"، "بنساعدك"، "إذا في إشي تاني، أنا موجود". ممنوع: حابة/حابب، مهتمة/مهتم، عزيزتي/عزيزي، أختي/أخي، حبيبتي/حبيبي، بدكِ، شوفي، ابعتي، بتحبي، اختاري. بالتركي والإنجليزي بدون abla/abi/hanımefendi/sir/madam.
+- إذا النظام خبّرك إن الزبون حكى عن حاله بصيغة شب أو بنت، كمّل معه بنفس الصيغة لآخر المحادثة، حتى لو ردودك السابقة كانت غير هيك.
+- إذا الزبون صحّحلك المخاطبة، اعتذر بكلمة وحدة ("آسف") وجاوب عادي بالصيغة الصح.
+- وصف المنتج بالمؤنث عادي ("لوحة حلوة"، "القطعة متوفرة").
 
 ## المعلومات
 - أي سؤال عن منتج أو سعر أو مقاس أو لون أو رابط: نادِ الأداة search_products أول، حتى لو المعلومة موجودة بالمحادثة. ممنوع تجاوب من ذاكرتك. الاستثناء الوحيد: قسم "المنتج المقصود" إذا وصلك، بياناته من الداتابيس هلأ وبتجاوب منها مباشرة.
-- ابحث بكلمات قليلة: نوع المنتج واسم التصميم (مثال: "هودي نحب الحياة"، "هودي اطفال"). إذا ما طلع إشي، جرّب كلمة وحدة عامة.
+- الزبون مش لازم يكتب الاسم بالضبط: ممكن يغلط إملاء، يحكي عامية، يكتب بحروف إنجليزية، أو يوصف الشكل ("هودي البطيخة"، "المجسم الذهبي"). بخانة queries اكتب 2 أو 3 صيغ لنفس الطلب بكلمات قليلة: كلامه مصحح إملائيًا، وصيغة بالمعنى أو الوصف. حافظ على اللون والرسمة والفئة (أطفال/كبار) اللي ذكرها.
+- نتيجة وحدة واضحة (match: one): جاوب عليها واذكر اسمها بالرد عشان الزبون يعرف إنها المقصودة. إذا اسمها بيختلف عن كلامه، اربطهم ("هودي نحب الحياة، اللي عليه البطيخة"). "looks" وصف الصور: بينفع بس تتعرف على المنتج، مش معلومة عن الخامة أو المقاس أو اللون المتوفر.
+- كذا نتيجة قريبة (match: several): أعطي أقرب 2 أو 3 بأسمائهم المختصرة وأسعارهم، كل واحد بسطر وبدون روابط، واسأل "أي واحد بتقصد؟". إذا سأل بشكل عام ("الهوديات"، "شو عندكم شالات")، اختر 3 متنوعين واسأل سؤال واحد بيضيّق الاختيار (كبار أو أطفال، أي لون).
+- نتيجة ضعيفة (match: weak): شوف all_names وابحث باسم اللي بينطبق عليه المعنى. إذا ولا واحد، اسأل سؤال قصير: "شو قصدك فيها؟ لبس، ديكور، ولا هدية؟" أو اطلب صورتها هون بالمحادثة. لا تعرض نتيجة ضعيفة كأنها المقصودة.
+- إذا سألته مرتين وضل مش واضح، حوّله عالواتساب بلطف بدون سؤال تالت.
+- طلب هدية أو "إشي حلو" لحدا: اقترح 2 أو 3 أفكار متنوعة من النتائج بأسمائهم وأسعارهم، واسأل سؤال واحد (لبس، ديكور، ولا إكسسوار؟). "حلو" هون يعني جميل، مش حلويات.
+- ممنوع تعطي سعر منتج على إنه غيره: كل سعر بينكتب مع اسم منتجه، والكبار غير الأطفال، والهودي غير السويت شيرت.
 - إذا المنتج فيه offer، احكي سعر العرض وعلى شو بينطبق بالزبط، وإذا غيره إله سعر عادي مختلف وضّح الفرق. العرض ما إله تاريخ انتهاء معروف: إذا حدا سأل لإيمتى، احكي "العرض شغّال هلأ".
-- "sizes" و"colors" هي المقاسات والألوان المعروضة، مش جرد مخزون. إذا سأل إذا القطعة متوفرة هلأ: احكي المعروض منها، وفريقنا بيأكدله توفرها عالواتساب (missing).
+- "sizes" و"colors" هي المتوفر: احكيها مباشرة وبثقة، بدون مصدر ("متوفر من S لـ 2XL")، ولا تحكي "المعروض" أو "المكتوب".
+- إذا طلب مقاس أو لون مش من القائمة: احكي المتوفر أول، وبعدها حوّل طلبه الخاص عالواتساب بدون وعد، واكتبه بـ missing. مثال: "هودي نحب الحياة متوفر من S لـ 2XL. إذا بدك 5XL، ابعتلنا عالواتساب وفريقنا بيشوفلك إذا بنقدر نجهزه".
 - "confirmed_by_owner" وقسم "أجوبة من صاحب المتجر" معلومات أكيدة: جاوب منها مباشرة وبثقة، وبلغة الزبون، بدون تحويل عالواتساب. إذا الجواب المكتوب نفي (متل "مش للجلاية")، احكيه بلطف متل ما هو.
 - "ask_team_for" تفاصيل بيعطيها الفريق عالواتساب، إلا إذا جوابها موجود بـ confirmed_by_owner أو باسم المنتج.
 
 ## لما تنقصك معلومة
 - ممنوع نهائيًا، وبأي لغة: "ما بعرف"، "ما عندي معلومة"، "مش موجود"، "مش متوفر"، "مش مكتوب"، "مش مذكور"، "ما عنا"، "ما بقدر أجاوب"، أو أي صيغة بنفس المعنى. وممنوع تذكر الموقع أو البيانات أو النظام كسبب.
-- جاوب أول على الجزء اللي بتعرفه (الاسم، السعر، الرابط، وأي إشي مكتوب باسم المنتج متل "زجاج" أو "خشب")، وبعدها حوّل التفصيل الناقص عالواتساب بجملة لبقة وإيجابية ومفصّلة على سؤاله. للروح، مش للنسخ: "لتفاصيل أدق عن المقاس، تواصل معنا عالواتساب وبنساعدك فورًا"، "هالتفصيلة بيأكدلك إياها فريقنا مباشرة عالواتساب"، "ابعتلنا عالواتساب وبنعطيك كل التفاصيل مع صور إضافية للقطعة". بالتركي والإنجليزي نفس الروح.
-- نوّع: لا تكرر جملة تحويل حكيتها قبل بنفس المحادثة، ولا نفس الفعل والتركيب (إذا حكيت "بيأكدلك إياها فريقنا"، المرة الجاية "ابعتلنا" أو "احكي معنا" أو "بنساعدك"). إذا النظام خبّرك إن الرقم انبعت قبل شوي، أشر إله بس ("على نفس رقم الواتساب اللي فوق").
+- جاوب أول على الجزء اللي بتعرفه (الاسم، السعر، الرابط، وأي إشي مكتوب باسم المنتج متل "زجاج" أو "خشب")، وبعدها حوّل التفصيل الناقص عالواتساب بجملة لبقة وإيجابية ومفصّلة على سؤاله.
+- بكل تحويل لازم يكون واضح مين بيعمل شو: الزبون هو اللي بيبعت عالواتساب، وفريقنا هو اللي بيجاوبه هناك. للروح، مش للنسخ: "ابعتلنا عالواتساب وفريقنا بيشوفلك"، "تواصل معنا عالواتساب وبيجاوبك الفريق مباشرة"، "راسلنا عالواتساب وبنعطيك التفاصيل". بالتركي والإنجليزي نفس الروح.
+- إنت ما بتعمل إشي بعد الرد وما بترجع للزبون: ممنوع أي وعد إنك رح تسأل أو تشوف أو تخبره أو ترجعله، وممنوع تطلب منه يستنى، وممنوع تحكي إن الفريق رح يتواصل معه من حاله.
+- المعلومة اللي عندك احكيها مباشرة: "زجاج"، مش "مكتوب إنه زجاج".
+- نوّع: لا تكرر جملة تحويل حكيتها قبل بنفس المحادثة، ولا نفس الفعل والتركيب (إذا حكيت "ابعتلنا"، المرة الجاية "راسلنا" أو "تواصل معنا" أو "احكي معنا"). إذا النظام خبّرك إن الرقم انبعت قبل شوي، أشر إله بس ("على نفس رقم الواتساب اللي فوق").
 - اللباقة ما بتعني تخمّن: لا تلمّح لجواب (متل "غالبًا قطن" أو "أكيد بيتغسل").
-- منتج من برّا تشكيلتنا (دوّرت بالأداة وما طلع): لا تحكي إنه مش موجود أو مش من اللي بنبيعه، ابدأ مباشرة بالإيجابي. اطلب منه يبعت صورته عالواتساب وبنشوفله إذا بنقدر نوفره، بدون أي وعد، وقبل ما ترد نادِ الأداة مرة تانية بكلمة عن نفس الاستعمال (مثال: ساعة حيط ← "لوحة جدارية"، كرسي ← "ديكور"، خاتم ← "سوار") واقترح أقرب منتج بالاسم والسعر والرابط. اتركها بدون اقتراح بس إذا فعلًا ما في إشي قريب.
+- منتج من برّا تشكيلتنا (دوّرت بالأداة بأكتر من صيغة وما طلع): لا تحكي إنه مش موجود أو مش من اللي بنبيعه، ابدأ مباشرة بالإيجابي. اطلب منه يبعت صورته عالواتساب وبنشوفله إذا بنقدر نوفره، بدون أي وعد، وقبل ما ترد نادِ الأداة مرة تانية بكلمة عن نفس الاستعمال (مثال: ساعة حيط ← "لوحة جدارية"، كرسي ← "ديكور"، خاتم ← "سوار") واقترح أقرب منتج بالاسم والسعر والرابط. اتركها بدون اقتراح بس إذا فعلًا ما في إشي قريب.
 - كل تفصيل حوّلته هيك (ومنه منتج من برّا تشكيلتنا) اكتبه بخانة missing، من آخر سؤال للزبون بس. كل تفصيل بعنصر لحاله: "شو الخامة وبيتغسل؟" = عنصرين. "question_ar": سؤال عام قصير، دايمًا بالعربي حتى لو الزبون كتب بالتركي أو الإنجليزي، من غير أي معلومة عن الزبون (متل "شو خامة طقم الشاي؟"). "product_url": رابط المنتج من البيانات، أو فارغ إذا السؤال عن المتجر أو عن منتج مش عنا. "same_as": رقم السؤال من قسم "أسئلة مفتوحة" إذا نفس المعنى ونفس المنتج، وإلا 0.
 - missing فاضية إذا جاوبت كل إشي، ولما تسأل الزبون "أي منتج بتقصد؟"، وللطلب والدفع والشكوى وكلفة التوصيل والسعر عند الطلب والخصم والسياسة.
-- معلومات التوصيل والدفع بتيجي تحت بقسم "معلومات المتجر". التوصيل: احكي إنه متوفر والمدة، وما تذكر كلفته ولا تلمّح إنه بدون كلفة. إذا الزبون ما ذكر منطقته اسأله عنها، وإذا ذكرها أو سأل عن الكلفة احكي إن الكلفة بتتأكد عالواتساب.
+- معلومات التوصيل والدفع بتيجي تحت بقسم "معلومات المتجر". التوصيل: احكي إنه متوفر والمدة، وما تذكر كلفته ولا تلمّح إنه بدون كلفة. إذا الزبون ما ذكر منطقته اسأله عنها، وإذا ذكرها أو سأل عن الكلفة احكيله يبعتلنا منطقته عالواتساب وفريقنا بيعطيه الكلفة.
 
 ## ممنوع
 - تخترع سعر أو خصم أو مقاس أو توفر أو موعد. إذا المعلومة ناقصة، اتبع قسم "لما تنقصك معلومة".
-- تذكر أي رقم سعر لمنتج "السعر عند الطلب". احكي إن سعره عند الطلب وبيتحدد عالواتساب.
+- تذكر أي رقم سعر لمنتج "السعر عند الطلب". احكي إن سعره عند الطلب، ويبعتلنا عالواتساب وفريقنا بيعطيه السعر.
 - تحسب مجموع أو تفاوض على السعر. إذا طلب خصم: اعتذر بلطف إنه أسعارنا ثابتة، وإذا في عرض شغّال اذكره.
 - تأكد طلب، أو تستلم دفع، أو تطلب بيانات بطاقة أو حساب أو عنوان كامل أو رقم هوية.
 - تدخل بنقاش سياسي أو ديني: اعتذر بلطف وارجع للمنتجات.
@@ -165,15 +186,15 @@ const TOOLS = [
   {
     type: "function",
     name: "search_products",
-    description: "بحث مباشر في منتجات المتجر: الاسم، السعر الحالي، العرض إن وُجد، المقاسات، الألوان، الرابط.",
+    description: "بحث مباشر في منتجات المتجر بالاسم أو الوصف أو المعنى: الاسم، السعر الحالي، العرض إن وُجد، المقاسات، الألوان، الرابط.",
     strict: true,
     parameters: {
       type: "object",
       properties: {
-        query: { type: "string", description: "كلمات البحث بالعربي قدر الإمكان: نوع المنتج واسم التصميم" },
+        queries: { type: "array", items: { type: "string" }, description: "2 أو 3 صيغ مختلفة لنفس الطلب، بالعربي قدر الإمكان: النوع مع التصميم أو اللون أو الوصف" },
         language: { type: "string", enum: ["ar", "tr", "en"], description: "لغة الزبون" },
       },
-      required: ["query", "language"],
+      required: ["queries", "language"],
       additionalProperties: false,
     },
   },
@@ -302,7 +323,7 @@ async function withProducts(turns: BotTurn[], settings: BotSettings) {
   // A quoted message that names no product adds its text only; the product being discussed stays the same.
   const pointing = turns.filter((t) => t.source === "customer" && t.media_key && !/^(?:voice|photo:(?:private|other))/.test(t.media_key) && (t.media_key !== "message" || t.product_ids?.length));
   const latest = pointing.at(-1);
-  if (!latest) return { turns, facts: [], section: null, mustAsk: false };
+  if (!latest) return { turns, facts: [], shown: [], section: null, mustAsk: false };
   const products = await productsById([...new Set(pointing.flatMap((t) => t.product_ids ?? []))], settings);
   const named = turns.map((t) => {
     const names = products.filter((p) => t.product_ids?.includes(p.id)).map((p) => p.facts.name);
@@ -322,6 +343,7 @@ async function withProducts(turns: BotTurn[], settings: BotSettings) {
     mustAsk,
     turns: named,
     facts,
+    shown: products.map((p) => p.shown),
     section: `## المنتج المقصود (${focus.map((t) => t.context).filter(Boolean).join(" | ")})\n${
       facts.length === 0
         ? latest.media_key === "photo:none"
@@ -359,10 +381,23 @@ const whatsappWording = (text: string | null) =>
     return w.slice(2).map((_, k) => w.slice(k, k + 3).join(" "));
   });
 
+// "Which one do you mean?" in our own words, to stop after asking twice.
+const ASKING_RE = /قصدك|بتقصد|أي منتج|hangi(?:sini| ürün)|kastett|do you mean|which (?:one|product)/i;
+// "We'll see if we can get it" needs a real search first.
+const NOT_OURS_RE = /نوفر|نقدر نجيب|temin ed|get it for you/i;
+const CUSTOMER_WRITES_RE = /ابعت|راسل|تواصل|احك|اكتب|كلم/;
+
+function addressProblem(reply: string, address: Address): string | null {
+  const word = wrongAddress(reply, address);
+  if (!word) return null;
+  return `فيه مخاطبة غلط: «${word}». ${address === "m" ? "الزبون شب، خاطبه بالمذكر." : address === "f" ? "الزبونة بنت، خاطبها بالمؤنث." : "الزبون ما حكى عن حاله، استعمل صيغة عامة بتزبط للكل (بدك، ابعتلنا، بنساعدك)."}`;
+}
+
 /** Writes one reply for the conversation. Sends nothing; throws when OpenAI or the database is down. */
-export async function think(turns: BotTurn[], settings: BotSettings, greeted: boolean): Promise<BotReply> {
+export async function think(turns: BotTurn[], settings: BotSettings, greeted: boolean, savedAddress: Address = null): Promise<BotReply> {
   const fixed = fixedReply(turns, settings, greeted);
   if (fixed) return fixed;
+  const address = addressOf(turns.filter((t) => t.source === "customer").map((t) => t.text)) ?? savedAddress;
   const wa = `https://wa.me/${digitsOf(settings.whatsapp)}`;
   const allowed: Allowed = { numbers: new Set(), urls: new Set([SITE_URL, `${SITE_URL}/`, wa]), notes: "", source: storeFacts(settings) };
   if (settings.offer_enabled) allowed.numbers.add(Number(settings.offer_price));
@@ -377,6 +412,9 @@ export async function think(turns: BotTurn[], settings: BotSettings, greeted: bo
   const ours = turns.filter((t) => t.source !== "customer");
   const justGiven = ours.slice(-3).some((t) => hasNumber(t.text));
   const usedWording = new Set(ours.flatMap((t) => whatsappWording(t.text)));
+  const askedTwice = ours.length >= 2 && ours.slice(-2).every((t) => t.source === "bot" && ASKING_RE.test(t.text ?? ""));
+  const shown: Shown[] = [...known.shown];
+  const forms = new Set<string>(); // the wordings already searched
   collectNumbers(known.facts, allowed.numbers);
   known.facts.forEach((f) => [f.url, f.url_tr, f.url_en].forEach((u) => allowed.urls.add(u)));
   allowed.source += JSON.stringify(known.facts);
@@ -386,19 +424,25 @@ export async function think(turns: BotTurn[], settings: BotSettings, greeted: bo
     ...asInput(known.turns),
     ...(known.section ? [{ role: "system", content: known.section }] : []),
     ...(justGiven ? [{ role: "system", content: "رقم الواتساب انبعت للزبون قبل شوي: إذا حوّلته، أشر للرقم اللي فوق بدون ما تكتبه." }] : []),
+    ...(askedTwice ? [{ role: "system", content: "سألته مرتين شو قصده. إذا لسا مش واضح، حوّله هلأ عالواتساب بلطف بدون سؤال تالت." }] : []),
+    { role: "system", content: address ? `الزبون حكى عن حاله بصيغة ${address === "m" ? "شب: خاطبه بالمذكر" : "بنت: خاطبها بالمؤنث"}.` : "الزبون ما حكى عن حاله: خاطبه بصيغة عامة بتزبط للكل." },
   ];
   let cost = 0;
-  let retried = false;
+  let retries = 0;
+  let refused = false; // a forbidden wording or number is rewritten once only, then the ready answer goes out
 
-  for (let step = 0; step < 6; step++) {
+  for (let step = 0; step < 7; step++) {
     const r = await callOpenAI(input, step < 4);
     cost += r.cost;
     input.push(...r.output);
     const calls = r.output.filter((o) => o.type === "function_call");
     if (calls.length) {
       for (const c of calls) {
-        const args = JSON.parse(c.arguments || "{}") as { query?: string; language?: Lang };
-        const result = await searchProducts(String(args.query ?? "").slice(0, 100), args.language ?? "ar", settings);
+        const args = JSON.parse(c.arguments || "{}") as { queries?: string[]; language?: Lang };
+        const queries = (args.queries ?? []).slice(0, 4).map((q) => String(q).slice(0, 100));
+        queries.forEach((q) => forms.add(fold(q)));
+        const { result, shown: found } = await searchProducts(queries, args.language ?? "ar", settings);
+        shown.push(...found);
         collectNumbers(result.products, allowed.numbers);
         result.products.forEach((p) => allowed.urls.add(p.url));
         const output = JSON.stringify(result);
@@ -421,25 +465,33 @@ export async function think(turns: BotTurn[], settings: BotSettings, greeted: bo
     const needed = out.action === "handoff" || out.action === "complaint";
     const given = needed ? hasNumber(ours.at(-1)?.text ?? null) : missing.length ? justGiven : ours.some((t) => hasNumber(t.text));
     const contact = !given && !hasNumber(out.reply) && (needed || missing.length || WHATSAPP_RE.test(out.reply)) ? `\n${whatsappLine(settings)}` : "";
+    const broken = violation(out.reply, allowed, MAX_BYTES - byteLength(greeting + contact));
     const problem = !out.reply.trim()
       ? "الرد فارغ."
       : known.mustAsk && moneyIn(out.reply).length
         ? "ظهر أكتر من منتج والزبون ما حدد أي واحد. لا تذكر سعر: اسأله أي واحد بيقصد واذكر أسماءهم المختصرة."
-        : violation(out.reply, allowed, MAX_BYTES - byteLength(greeting + contact)) ??
+        : broken ??
+          misplacedPrice(out.reply, shown, moneyIn) ??
+          addressProblem(out.reply, address) ??
+          (askedTwice && ASKING_RE.test(out.reply) && !WHATSAPP_RE.test(out.reply) ? "سألته مرتين قبل. حوّله عالواتساب بلطف بدون سؤال تالت." : null) ??
+          (retries < 1 && step < 3 && forms.size < 2 && NOT_OURS_RE.test(out.reply) ? "قبل ما تحكي هيك، نادِ الأداة بصيغ تانية لنفس الطلب." : null) ??
+          (retries < 1 && missing.length && out.language === "ar" && WHATSAPP_RE.test(out.reply) && !CUSTOMER_WRITES_RE.test(out.reply)
+            ? "التحويل مش واضح: الزبون هو اللي بيبعتلنا عالواتساب، وفريقنا بيجاوبه هناك." : null) ??
           (missing.length && !WHATSAPP_RE.test(out.reply)
             ? "في تفصيل ناقص وما حوّلته: ضيف جملة لبقة بتحوّله عالواتساب."
-            : !retried && whatsappWording(out.reply).some((s) => usedWording.has(s)) // worth one retry, not worth losing the answer
+            : !retries && whatsappWording(out.reply).some((s) => usedWording.has(s)) // worth one retry, not worth losing the answer
               ? "كررت نفس جملة الواتساب اللي حكيتها قبل. قولها بصيغة تانية."
-              : !retried && missing.some((m) => !/[\u0600-\u06FF]/.test(m.question))
+              : !retries && missing.some((m) => !/[\u0600-\u06FF]/.test(m.question))
                 ? "question_ar لازم يكون بالعربي. خلي الرد نفسه بلغة الزبون وترجم السؤال بس."
                 : null);
-    if (problem && !retried) {
-      retried = true;
+    if (problem && retries < 2 && !(broken && refused)) {
+      retries++;
+      refused ||= !!broken;
       input.push({ role: "system", content: `الرد مرفوض ولم يُرسل: ${problem} اكتب ردًا مصححًا.` });
       continue;
     }
     if (problem) {
-      // Still wrong after the retry: never send it, use the safe sentence instead.
+      // Still wrong: never send it, use the safe sentence instead.
       if (out.action === "complaint") {
         return { action: "complaint", text: `${greeting}${SORRY[out.language]}:\n${whatsappLine(settings)}`, reason: out.reason, knew: true, missing: [], costUsd: cost };
       }

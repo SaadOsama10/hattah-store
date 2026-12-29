@@ -12,6 +12,9 @@ interface Row {
   name_ar: string;
   name_en: string;
   name_tr: string;
+  description_ar: string | null;
+  description_en: string | null;
+  description_tr: string | null;
   category: string;
   price: number;
   sale_price: number | null;
@@ -20,10 +23,19 @@ interface Row {
   product_colors: { label_ar: string; label_en: string; label_tr: string }[];
   product_quantities: { label_ar: string; label_en: string; label_tr: string; price: number }[];
   bot_questions?: { question: string; answer: string | null; for_store: boolean }[];
+  bot_product_terms?: Terms | Terms[] | null;
+}
+type Terms = { terms: string; photo: string };
+/** What the price check needs to know about a product the model was shown. */
+export interface Shown {
+  words: string[]; // its name in the three languages
+  forKids: boolean;
+  prices: number[];
+  urls: string[];
 }
 
 const SELECT =
-  "id, name_ar, name_en, name_tr, category, price, sale_price, price_on_request, product_sizes(label, sort_order), product_colors(label_ar, label_en, label_tr, sort_order), product_quantities(label_ar, label_en, label_tr, price, sort_order), bot_questions(question, answer, for_store)";
+  "id, name_ar, name_en, name_tr, description_ar, description_en, description_tr, category, price, sale_price, price_on_request, product_sizes(label, sort_order), product_colors(label_ar, label_en, label_tr, sort_order), product_quantities(label_ar, label_en, label_tr, price, sort_order), bot_questions(question, answer, for_store), bot_product_terms(terms, photo)";
 
 /** Folds Arabic spelling variants and Turkish letters so "الهودي للأطفال" finds "هودي ... للأطفال". */
 export function fold(s: string): string {
@@ -58,7 +70,84 @@ export function tokens(q: string): string[] {
     .filter((w) => w.length >= 2 && !STOP.has(w));
 }
 
-export async function searchProducts(query: string, lang: Lang, settings: BotSettings) {
+/* ───────────── finding a product by however the customer calls it ───────────── */
+
+const BROKEN_PLURALS: Record<string, string> = {
+  اثواب: "ثوب", اتواب: "ثوب", ثياب: "ثوب", تياب: "ثوب", توب: "ثوب", thob: "ثوب", thobe: "ثوب", toub: "ثوب", الواح: "لوحه", شنط: "حقيبه", شنطه: "حقيبه", حقائب: "حقيبه", حقايب: "حقيبه",
+  قلايد: "قلاده", سلاسل: "قلاده", اساور: "سوار", مرايا: "مراه", مرايه: "مراه", كتب: "كتاب", فواصل: "فاصل", كفيه: "كوفيه", كفيات: "كوفيه", تابلوه: "لوحه", براويز: "برواز", فستان: "ثوب", فساتين: "ثوب",
+};
+const FILLER = new Set(["اشي", "شي", "اشياء", "اشوف", "شوف", "حابب", "حابه", "عنا", "عندك", "هاد", "هاي", "يا", "لو", "سمحت", "منتج", "منتجات", "عن", "مع", "او", "و", "var", "mı", "bir", "for", "with", "and", "ve", "icin"]);
+
+/** One spelling for the singular, the plural and the "ه" ending: هودي/هوديات، شال/شالات، لوحه/لوحات. */
+const stem = (w: string) => (w.length >= 5 ? w.replace(/(?:ات|تين)$/, "") : w).replace(/(?<=.{3})ه$/, "");
+/** Without its long vowels: خارطه and خريطه are the same word. */
+const bones = (w: string) => w[0] + stem(w).slice(1).replace(/[اويء]/g, "");
+
+/** Letters to add, drop, change or swap to turn one word into the other; gives up above `max`. */
+function distance(a: string, b: string, max: number): number {
+  if (Math.abs(a.length - b.length) > max) return max + 1;
+  let before: number[] = [];
+  let row = Array.from({ length: b.length + 1 }, (_, j) => j);
+  for (let i = 1; i <= a.length; i++) {
+    const next = [i];
+    for (let j = 1; j <= b.length; j++) {
+      next[j] = Math.min(row[j] + 1, next[j - 1] + 1, row[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+      if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) next[j] = Math.min(next[j], before[j - 2] + 1);
+    }
+    [before, row] = [row, next];
+  }
+  return row[b.length];
+}
+
+/** How surely two words are the same one, 0 to 1. */
+function sameWord(a: string, b: string): number {
+  if (a === b || stem(a) === stem(b)) return 1;
+  const [x, y] = [stem(a), stem(b)];
+  if (/[\u0600-\u06FF]/.test(x) !== /[\u0600-\u06FF]/.test(y)) return 0;
+  if (bones(a).length >= 3 && bones(a) === bones(b)) return 0.9;
+  const short = Math.min(x.length, y.length);
+  if (short >= 4 && (x.startsWith(y) || y.startsWith(x))) return 0.8;
+  if (short >= 7 && distance(x, y, 2) <= 2) return 0.7;
+  if (short >= 5 && distance(x, y, 1) <= 1) return 0.75;
+  if (short === 4 && distance(x, y, 1) <= 1) return 0.5;
+  return 0;
+}
+
+const searchWords = (q: string) => [...new Set(tokens(q).map((w) => BROKEN_PLURALS[w] ?? w).filter((w) => !FILLER.has(w)))];
+const textWords = (s: string) => fold(s).split(" ").map((w) => w.replace(/^(?:وال|بال|لل|ال)(?=.{3,})/, "")).map((w) => BROKEN_PLURALS[w] ?? SYNONYMS[w] ?? w);
+
+export interface Entry {
+  fields: [text: string, weight: number][];
+}
+/**
+ * Scores every entry against several wordings of the same request, 0 to 1. A word counts more the fewer products
+ * carry it ("بطيخ" says more than "فلسطين"), and more in the name than in the description.
+ */
+export function rank(queries: string[], entries: Entry[]): number[] {
+  const indexed = entries.map((e) => {
+    const words = new Map<string, number>();
+    for (const [text, weight] of e.fields) for (const w of textWords(text)) if (w && (words.get(w) ?? 0) < weight) words.set(w, weight);
+    return words;
+  });
+  const vocabulary = new Set(indexed.flatMap((m) => [...m.keys()]));
+  const perQuery = queries.map(searchWords).filter((q) => q.length).map((query) => {
+    const hits = query.map((q) => {
+      const alike = [...vocabulary].map((w) => [w, sameWord(q, w)] as const).filter(([, s]) => s > 0);
+      const scores = indexed.map((m) => alike.reduce((best, [w, s]) => Math.max(best, s * (m.get(w) ?? 0)), 0));
+      return { scores, weight: Math.log(1 + entries.length / Math.max(1, scores.filter((s) => s >= 0.45).length)) };
+    });
+    const total = hits.reduce((n, h) => n + h.weight, 0);
+    return entries.map((_, i) => hits.reduce((n, h) => n + h.weight * h.scores[i], 0) / total);
+  });
+  const useful = perQuery.filter((scores) => Math.max(...scores) >= WEAK); // a wording that finds nothing takes nothing away
+  const counted = useful.length ? useful : perQuery;
+  return entries.map((_, i) => (counted.length ? counted.reduce((n, q) => n + q[i], 0) / counted.length : 0));
+}
+export const WEAK = 0.4;
+
+const termsOf = (p: Row): Terms | undefined => (Array.isArray(p.bot_product_terms) ? p.bot_product_terms[0] : (p.bot_product_terms ?? undefined));
+
+export async function searchProducts(queries: string[], lang: Lang, settings: BotSettings) {
   const supabase = getServiceSupabaseClient();
   const [products, categories] = await Promise.all([
     supabase.from("products").select(SELECT).abortSignal(AbortSignal.timeout(8000)),
@@ -68,23 +157,69 @@ export async function searchProducts(query: string, lang: Lang, settings: BotSet
   if (categories.error) throw new Error(`db: ${categories.error.message}`);
   const labels = new Map(categories.data.map((c) => [c.key as string, `${c.label_ar} ${c.label_en} ${c.label_tr}`]));
 
-  const words = [...new Set(tokens(query))];
-  const scored = (products.data as unknown as Row[])
-    .map((p) => {
-      const name = fold(`${p.name_ar} ${p.name_en} ${p.name_tr}`);
-      const extra = fold(labels.get(p.category) ?? "");
-      return { p, score: words.reduce((n, w) => n + (name.includes(w) ? 2 : extra.includes(w) ? 1 : 0), 0) };
-    })
-    .filter((x) => x.score > 0)
-    .sort((a, b) => b.score - a.score);
+  const rows = products.data as unknown as Row[];
+  const scores = rank(queries, rows.map((p) => ({
+    fields: [
+      [`${p.name_ar} ${p.name_en} ${p.name_tr}`, 1],
+      [termsOf(p)?.terms ?? "", 0.9],
+      [labels.get(p.category) ?? "", 0.6],
+      [termsOf(p)?.photo ?? "", 0.6],
+      [`${p.description_ar ?? ""} ${p.description_en ?? ""} ${p.description_tr ?? ""}`, 0.4],
+    ],
+  })));
+  const scored = rows.map((p, i) => ({ p, score: scores[i] })).filter((x) => x.score > 0.15).sort((a, b) => b.score - a.score);
   const best = scored[0]?.score ?? 0;
-  const hits = scored.filter((x) => x.score >= best * 0.7);
+  const clear = best >= WEAK;
+  const hits = clear ? scored.filter((x) => x.score >= best * 0.8) : scored.slice(0, 3);
+  const shown = hits.slice(0, 8);
   return {
-    found: hits.length,
-    shown: Math.min(hits.length, 8),
-    products: hits.slice(0, 8).map(({ p }) => describe(p, lang, settings)),
-    ...(hits.length === 0 ? { categories_we_sell: categories.data.map((c) => c.label_ar) } : {}),
+    result: {
+      match: !clear
+        ? "weak: ولا واحد أكيد. شوف all_names: إذا في اسم بينطبق عليه المعنى ابحث عنه، وإلا اسأل الزبون"
+        : hits.length === 1 || best >= scored[1].score * 1.25 ? "one: الأول هو الأقرب" : "several: كذا منتج قريب",
+      found: hits.length,
+      products: shown.map(({ p }) => ({ ...describe(p, lang, settings), ...(termsOf(p)?.photo ? { looks: termsOf(p)!.photo } : {}) })),
+      ...(clear ? {} : { all_names: rows.map((p) => p.name_ar) }),
+    },
+    shown: shown.map(({ p }) => shownOf(p, settings)),
   };
+}
+
+function shownOf(p: Row, s: BotSettings): Shown {
+  const names = `${p.name_ar} ${p.name_en} ${p.name_tr}`;
+  const prices = p.price_on_request ? [] : p.product_quantities?.length ? p.product_quantities.map((o) => Number(o.price)) : [effectivePrice(Number(p.price), p.sale_price === null ? null : Number(p.sale_price))];
+  return {
+    words: textWords(names).filter((w) => w.length >= 3 && !/^(?:فلسطين|palestin|filistin)/.test(w)),
+    forKids: KIDS_RE.test(fold(names)),
+    prices: s.offer_enabled && s.offer_product_ids.includes(p.id) ? [...prices, Number(s.offer_price)] : prices,
+    urls: (["ar", "tr", "en"] as const).map((l) => absoluteUrl(`/${l}/product/${productSlug(p)}`)),
+  };
+}
+const KIDS_RE = /اطفال|طفل|ولاد|بنات|صغار|cocuk|kids?\b|child|girl|\bkiz/;
+
+/** A price written next to another product's name or link, or next to no name at all; null when all are in place. */
+export function misplacedPrice(reply: string, shown: Shown[], moneyIn: (s: string) => number[]): string | null {
+  const urls = (reply.match(/https?:\/\/[^\s<>"'،)]+/g) ?? []).map((u) => u.replace(/[.,!؟?]+$/, ""));
+  const text = reply.replace(/https?:\/\/\S+/g, " ");
+  const known = moneyIn(text).filter((n) => shown.some((p) => p.prices.includes(n)));
+  if (!known.length) return null;
+  const linked = shown.filter((p) => p.urls.some((u) => urls.includes(u)));
+  if (urls.length === 1 && linked.length && !known.some((n) => linked.some((p) => p.prices.includes(n)))) return "السعر المكتوب مش سعر المنتج اللي حطيت رابطه.";
+  const overlap = (words: string[], p: Shown) => new Set(p.words.filter((w) => words.some((x) => sameWord(x, w) >= 0.9)).map(stem)).size;
+  const all = textWords(text);
+  for (const n of known) {
+    const holders = shown.filter((p) => p.prices.includes(n));
+    if (!holders.some((p) => overlap(all, p) > 0)) return `ذكرت السعر ${n} بدون اسم المنتج. اكتب اسمه مع السعر.`;
+    if (holders.every((p) => p.forKids) && !KIDS_RE.test(fold(text))) return `السعر ${n} لقطعة أطفال. وضّح إنها للأطفال.`;
+  }
+  for (const part of text.split(/[\n؛;.!؟?]+/)) {
+    const amounts = moneyIn(part).filter((n) => known.includes(n));
+    if (amounts.length !== 1) continue;
+    const words = textWords(part);
+    const top = Math.max(...shown.map((p) => overlap(words, p)));
+    if (top >= 2 && !shown.some((p) => p.prices.includes(amounts[0]) && overlap(words, p) >= top - (linked.length ? 1 : 0))) return `السعر ${amounts[0]} مش سعر المنتج المذكور معه.`;
+  }
+  return null;
 }
 
 /** Products already known by id (from a story, post or ad), read fresh from the database, in the given order. */
@@ -95,6 +230,7 @@ export async function productsById(ids: string[], settings: BotSettings) {
   const rows = data as unknown as Row[];
   return ids.flatMap((id) => rows.filter((r) => r.id === id)).map((p) => ({
     id: p.id,
+    shown: shownOf(p, settings),
     facts: { ...describe(p, "ar", settings), name_tr: p.name_tr, name_en: p.name_en, url_tr: absoluteUrl(`/tr/product/${productSlug(p)}`), url_en: absoluteUrl(`/en/product/${productSlug(p)}`) },
   }));
 }
@@ -118,7 +254,7 @@ function describe(p: Row, lang: Lang, s: BotSettings) {
     // A missing detail is left out and named here, without wording the model could repeat to the customer.
     ...(p.product_sizes?.length ? { sizes: p.product_sizes.map((x) => x.label) } : {}),
     ...(p.product_colors?.length ? { colors: p.product_colors.map(label) } : {}),
-    ask_team_for: [...(p.product_sizes?.length ? [] : ["sizes"]), ...(p.product_colors?.length ? [] : ["colors"]), "material", "care", "dimensions", "stock"],
+    ask_team_for: [...(p.product_sizes?.length ? [] : ["sizes"]), ...(p.product_colors?.length ? [] : ["colors"]), "material", "care", "dimensions", ...(p.product_sizes?.length ? [] : ["stock"])],
     ...(notes.length ? { confirmed_by_owner: notes } : {}),
     url: absoluteUrl(`/${lang}/product/${productSlug(p)}`),
   };

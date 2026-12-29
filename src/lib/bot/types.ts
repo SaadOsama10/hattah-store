@@ -33,6 +33,7 @@ export interface BotConversation {
   complaint_reason: string | null;
   paused_until: string | null;
   greeted: boolean;
+  address: "m" | "f" | null; // how the customer spoke about themself; null = stay neutral
   unknown_streak: number;
   failure_notified_at: string | null;
   last_inbound_at: string | null;

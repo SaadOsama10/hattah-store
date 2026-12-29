@@ -2,6 +2,7 @@ import { timingSafeEqual } from "crypto";
 import { after } from "next/server";
 import { getServiceSupabaseClient } from "@/lib/supabase/service";
 import { linkNewPosts } from "@/lib/bot/media";
+import { refreshTerms } from "@/lib/bot/terms";
 import { activeRunInfo, dispatchWorkflow, hasActiveRun, recentFailureStreak } from "@/lib/github-dispatch";
 
 export const dynamic = "force-dynamic";
@@ -25,6 +26,7 @@ async function handle(request: Request) {
   }
 
   after(linkNewPosts);
+  after(refreshTerms); // search words for new or edited products
 
   const supabase = getServiceSupabaseClient();
   const { data: settings } = await supabase.from("social_settings").select("enabled, auto_approve").eq("id", 1).single();

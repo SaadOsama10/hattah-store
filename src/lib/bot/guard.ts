@@ -65,6 +65,20 @@ const DONT_KNOW = [
   "(?:bilgi|detay|ürün|model|elim|biz|site|stok|mağaza|saat)\\p{L}*[^.!?\\n]{0,30}(?<!\\p{L})(?:yok|değil)(?!\\p{L})",
 ].map((p) => new RegExp(p, "giu"));
 
+// The bot does nothing after its reply: it never promises to check, ask or come back, and never names a source.
+const EMPTY_PROMISE = [
+  "(?<!\\p{L})(?:رح |راح |ح)?(?:ب|ا)?تاكد(?:لك|لكم)?(?!\\p{L})|(?<!\\p{L})(?:بتتاكد|منتاكد|بنتاكد|لنتاكد|لاتاكد)",
+  "(?<!\\p{L})(?:و)?(?:برجع|بارجع|برد|بشوف|بحكي|بخبر|بسال|بستفسر|بعرف|بفحص|بشيك|حشوف|حسال|حرجع|حخبر)(?:لك|لكم|ك|كم|هم|لكياها)?(?!\\p{L})",
+  "(?<!\\p{L})(?:رح|راح) ا(?!ل)\\p{L}+|(?<!\\p{L})(?:خليني|خلينا) (?:ا|ن)(?:تاكد|شوف|سال|فحص)",
+  "(?<!\\p{L})(?:استني|استنا|استناني|استنانا|انتظر|انتظرني|انتظرنا)(?!\\p{L})|(?<!\\p{L})(?:لحظه|لحظات|دقيقه|ثانيه|ثواني) (?:بس|شوي|لو|و?ب)",
+  "(?<!\\p{L})(?:رح |راح )?(?:بن|بي|ن|ي)(?:رجعلك|ردلك|رد عليك|تواصل معك|تواصلو معك|تواصلوا معك|تصل فيك|تصل بك|خبرك)",
+  "(?<!\\p{L})(?:حسب|بحسب|وفق) (?:ال)?(?:موقع|موقعنا|بيانات|معلومات|مكتوب|معروض|مذكور)|(?:معروض|مكتوب|مذكور|ظاهر|موجود|محدد|مبين|متوفر)\\p{L}* (?:عنا |عندنا )?(?:عال|بال|علي ال|ع ال|في ال|ب|علي |ع)موقع|(?<!\\p{L})مكتوبه? (?:ان|عنه ان)",
+  "\\b(?:i|we)(?:'ll| will|'m going to|'re going to| am going to| can) (?:\\w+ )?(?:check|ask|find out|get back|let you know|look into|verify|contact you|confirm)\\b|\\bget back to you\\b|\\blet me (?:check|ask|confirm|see|find)\\b|\\b(?:hold on|one moment|just a (?:moment|minute|second)|wait a|please wait)\\b",
+  "\\baccording to (?:the|our)\\b|\\b(?:listed|shown|stated|mentioned|written|displayed|available) on (?:the|our) (?:web ?)?(?:site|page)\\b",
+  "kontrol ed(?:ip|ece|eyim)|teyit ed(?:ip|ece|eyim)|öğrenip|soraca[ğg]ım|sorayım|sorup|(?:size|geri) (?:geri )?dön(?:ece|üş|er)|haber ver(?:ece|ir|eyim)|bakayım|bakaca[ğg]ım|bakıp|bekleyin|bekler misiniz|bir (?:dakika|saniye)",
+  "site\\p{L}* (?:göre|yazan|yazdığı|belirtilen|görünen|listelenen)|(?:web )?sitemizde|sitede|doğrulayam|onaylayam|emin olam",
+].map((p) => new RegExp(p, "giu"));
+
 const plain = (s: string) =>
   stripBidi(s).replace(/[\u064B-\u0652\u0640]/g, "").replace(/[أإآ]/g, "ا").replace(/ى/g, "ي").replace(/ة/g, "ه").replace(/[’‘`]/g, "'").replace(/[ \t]+/g, " ");
 
@@ -76,10 +90,18 @@ export function dontKnow(reply: string, notes = ""): string | null {
   return null;
 }
 
+/** A promise that the bot will do something later, or a source given as the reason; null when there is none. */
+export function emptyPromise(reply: string, notes = ""): string | null {
+  const said = plain(reply.replace(URL_RE, " "));
+  const owner = plain(notes);
+  for (const re of EMPTY_PROMISE) for (const m of said.matchAll(re)) if (!owner.includes(m[0].trim())) return m[0].trim();
+  return null;
+}
+
 /** Returns what is wrong with the reply (fed back to the model for one retry), or null. */
 export function violation(reply: string, allowed: Allowed, budgetBytes: number): string | null {
   const bad = moneyIn(reply).find((n) => !allowed.numbers.has(n));
-  if (bad !== undefined) return `ذكرت سعر ${bad} وهو غير موجود في نتائج الأدوات. ابحث بالأداة أو قل إنك بتتأكد منها عالواتساب.`;
+  if (bad !== undefined) return `ذكرت سعر ${bad} وهو غير موجود في نتائج الأدوات. ابحث بالأداة، أو خلي الزبون يبعتلنا عالواتساب وفريقنا بيعطيه السعر.`;
   const rest = digits(reply.replace(URL_RE, " ")).replace(/\+?\d[\d ]{9,}/g, " ");
   const stray = (rest.match(/\d+/g) ?? []).find((n) => Number(n) >= 50 && !allowed.numbers.has(Number(n)) && !digits(allowed.source).includes(n));
   if (stray) return `الرقم ${stray} غير موجود في نتائج الأدوات أو معلومات المتجر.`;
@@ -94,6 +116,8 @@ export function violation(reply: string, allowed: Allowed, budgetBytes: number):
   }
   const gap = dontKnow(reply, allowed.notes);
   if (gap) return `فيه عبارة ممنوعة: «${gap}». لا تحكي إنك ما بتعرف أو إن الإشي مش موجود، ولا تذكر الموقع كسبب. جاوب اللي بتعرفه، وحوّل الباقي بلباقة عالواتساب، واكتب التفصيل الناقص بخانة missing.`;
+  const promise = emptyPromise(reply, allowed.notes);
+  if (promise) return `فيه صيغة ممنوعة: «${promise}». إنت ما بترجع للزبون وما بتعمل إشي بعد الرد، وما بتذكر الموقع. احكي المعلومة مباشرة، والناقص: الزبون بيبعتلنا عالواتساب وفريقنا بيجاوبه هناك.`;
   if (byteLength(reply) > budgetBytes) return "الرد طويل. اختصره إلى سطرين أو ثلاثة.";
   return null;
 }

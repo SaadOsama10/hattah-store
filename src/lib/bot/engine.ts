@@ -3,6 +3,7 @@ import { getServiceSupabaseClient } from "@/lib/supabase/service";
 import { sendInstagramText, senderUsername } from "@/lib/bot/meta";
 import { hearVoice, photoFailed, seePhotos, voiceFailed, type Seen } from "@/lib/bot/customer-media";
 import { download, fetchMedia, isEmojiOnly, mediaRef, resolveMedia } from "@/lib/bot/media";
+import { addressOf } from "@/lib/bot/address";
 import { outageText, think } from "@/lib/bot/brain";
 import { stripBidi } from "@/lib/bot/guard";
 import { istanbulDay, type BotConversation, type BotMessage, type BotSettings } from "@/lib/bot/types";
@@ -244,6 +245,11 @@ async function answer(igsid: string) {
   ) as BotMessage[]).reverse();
   const pending = history.filter((m) => m.source === "customer" && !m.handled);
   if (!pending.length) return;
+  const address = addressOf(pending.map((m) => m.text)); // kept for the whole conversation, beyond the messages the model sees
+  if (address && address !== conversation.address) {
+    must(await db().from("bot_conversations").update({ address }).eq("igsid", igsid));
+    conversation.address = address;
+  }
   const done = () => db().from("bot_messages").update({ handled: true }).in("id", pending.map((m) => m.id));
 
   // A canned question (ad / ice breaker) already answered by its canned reply: one answer is enough.
@@ -261,7 +267,7 @@ async function answer(igsid: string) {
 
   let reply;
   try {
-    reply = await think(history, settings, conversation.greeted);
+    reply = await think(history, settings, conversation.greeted, conversation.address);
   } catch (err) {
     await done();
     await notifyOutage(conversation, settings);
