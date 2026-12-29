@@ -212,7 +212,7 @@ export function DebtsManager({ debts }: { debts: DebtRow[] }) {
                           <td className="px-4 py-2 text-cream"><Ltr>{row.debt_date}</Ltr></td>
                           <td className="px-4 py-2 text-cream">
                             {pay ? "دفعة تسديد" : "زيادة دين"}
-                            {entryDetail(row.notes) && <span className="text-cream-secondary"> — {entryDetail(row.notes)}</span>}
+                            {entryDetail(row.kind, row.notes) && <span className="text-cream-secondary"> — {entryDetail(row.kind, row.notes)}</span>}
                           </td>
                           <td className="px-4 py-2 text-terracotta">{pay ? "" : <Ltr>+{num(Number(row.amount))}</Ltr>}</td>
                           <td className="px-4 py-2 text-green-600">{pay ? <Ltr>−{num(Number(row.amount))}</Ltr> : ""}</td>
