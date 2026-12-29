@@ -13,6 +13,7 @@ export interface BotSettings {
   offer_product_ids: string[];
   auto_reply_texts: string[];
   daily_reply_limit: number;
+  manual_pause_hours: number; // quiet time after the owner's last manual reply
   daily_budget_usd: number;
   budget_hit_on: string | null;
   last_error: string | null;

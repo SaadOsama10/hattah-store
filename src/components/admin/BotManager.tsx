@@ -290,7 +290,7 @@ function SettingsForm({ data, run, pending }: { data: BotDashboard; run: Run; pe
   const [f, setF] = useState<BotSettingsInput>({
     test_mode: s.test_mode, test_usernames: s.test_usernames, delivery_info: s.delivery_info, payment_info: s.payment_info, extra_info: s.extra_info,
     whatsapp: s.whatsapp, offer_name: s.offer_name, offer_price: Number(s.offer_price), offer_details: s.offer_details, offer_product_ids: s.offer_product_ids,
-    auto_reply_texts: s.auto_reply_texts, daily_reply_limit: s.daily_reply_limit, daily_budget_usd: Number(s.daily_budget_usd),
+    auto_reply_texts: s.auto_reply_texts, daily_reply_limit: s.daily_reply_limit, manual_pause_hours: Number(s.manual_pause_hours), daily_budget_usd: Number(s.daily_budget_usd),
   });
   const [names, setNames] = useState(s.test_usernames.join("، "));
   const [filter, setFilter] = useState("");
@@ -337,6 +337,8 @@ function SettingsForm({ data, run, pending }: { data: BotDashboard; run: Run; pe
         </div>
       </fieldset>
 
+      <label className={label}>مدة سكوت البوت بعد ردك اليدوي (ساعات)<input type="number" min={0.5} max={168} step={0.5} value={f.manual_pause_hours} onChange={(e) => set({ manual_pause_hours: Number(e.target.value) })} className={field} /></label>
+      <p className={hint}>بتنحسب من آخر رد يدوي منك، وكل رد جديد بيبدأ العد من أول. بعدها البوت بيرجع لحاله ويرد على الرسايل الجديدة بس. تغيير المدة بينطبق على ردودك الجاية. زر «وقّف البوت» ما إله مدة: بيضل ساكت لحد ما ترجّعه.</p>
       <div className="grid gap-4 sm:grid-cols-2">
         <label className={label}>أقصى عدد ردود باليوم لكل زبون<input type="number" min={1} max={100} value={f.daily_reply_limit} onChange={(e) => set({ daily_reply_limit: Number(e.target.value) })} className={field} /></label>
         <label className={label}>الحد اليومي لمصروف OpenAI ($)<input type="number" min={0} step={0.1} value={f.daily_budget_usd} onChange={(e) => set({ daily_budget_usd: Number(e.target.value) })} className={field} /></label>

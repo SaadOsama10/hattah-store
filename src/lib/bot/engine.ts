@@ -8,7 +8,6 @@ import { istanbulDay, type BotConversation, type BotMessage, type BotSettings } 
 const HOUR = 3600e3;
 const DEBOUNCE_MS = Number(process.env.BOT_DEBOUNCE_MS ?? 8000); // also lets Instagram's automatic reply land first
 const AUTO_REPLY_WINDOW_MS = 7000; // measured: automatic replies arrive 2–5 s after the customer's message
-const MANUAL_PAUSE_MS = 24 * HOUR;
 const WINDOW_MS = 24 * HOUR; // Instagram's reply window
 
 interface Referral {
@@ -93,7 +92,7 @@ async function handleEcho(e: IgEvent) {
   // Ours: same id, or (when the echo beats the send response) the same text a moment ago.
   if (recent.some((m) => m.source === "bot" && (m.mid === mid || (squash(m.text) === text && Math.abs(at - Date.parse(m.sent_at)) < 2 * 60e3)))) return;
 
-  const lastCustomer = recent.find((m) => m.source === "customer");
+  const lastCustomer = recent.find((m) => m.source === "customer" && Date.parse(m.sent_at) <= at);
   const rightAfterCustomer = !!lastCustomer && at - Date.parse(lastCustomer.sent_at) < AUTO_REPLY_WINDOW_MS;
   const automatic = rightAfterCustomer || settings.auto_reply_texts.some((t) => squash(t) === text && text !== "");
 
@@ -107,7 +106,10 @@ async function handleEcho(e: IgEvent) {
   if (error?.code === "23505") return;
   if (error) throw new Error(`db: ${error.message}`);
   if (!automatic) {
-    must(await db().from("bot_conversations").update({ paused_until: iso(at + MANUAL_PAUSE_MS), updated_at: iso() }).eq("igsid", igsid));
+    // Counted from the owner's last reply, even if Meta delivers an older one late.
+    const last = Math.max(at, ...recent.filter((m) => m.source === "manual").map((m) => Date.parse(m.sent_at)));
+    must(await db().from("bot_conversations").update({ paused_until: iso(last + Number(settings.manual_pause_hours) * HOUR), updated_at: iso() }).eq("igsid", igsid));
+    await dropPending(igsid);
   }
 }
 
@@ -183,7 +185,11 @@ async function handleInbound(e: IgEvent) {
 async function answer(igsid: string) {
   const settings = await loadSettings();
   const conversation = await getConversation(igsid);
-  if (!settings.enabled || !conversation || isSilent(conversation)) return;
+  if (!settings.enabled || !conversation) return;
+  if (isSilent(conversation)) {
+    if (conversation.status === "active") await dropPending(igsid); // arrived just as the owner replied
+    return;
+  }
 
   const history = (must(
     await db().from("bot_messages").select("*").eq("igsid", igsid).gte("sent_at", iso(Date.now() - 48 * HOUR)).order("sent_at", { ascending: false }).limit(16)
@@ -253,7 +259,12 @@ async function getConversation(igsid: string): Promise<BotConversation | null> {
   return must(await db().from("bot_conversations").select("*").eq("igsid", igsid).maybeSingle()) as BotConversation | null;
 }
 
-// Only the stop button or the owner's own reply (24 h) silences a conversation.
+/** The owner has answered: when the bot comes back it replies to new messages only. */
+async function dropPending(igsid: string) {
+  must(await db().from("bot_messages").update({ handled: true }).eq("igsid", igsid).eq("source", "customer").eq("handled", false));
+}
+
+// Only the stop button or the owner's own reply (for manual_pause_hours) silences a conversation.
 const isSilent = (c: BotConversation) => c.status !== "active" || (!!c.paused_until && Date.parse(c.paused_until) > Date.now());
 
 /** One reply at a time per conversation; the lock expires by itself if the function dies. */

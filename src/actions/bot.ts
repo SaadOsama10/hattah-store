@@ -75,7 +75,7 @@ export async function setOfferEnabled(offer_enabled: boolean): Promise<void> {
 export type BotSettingsInput = Pick<
   BotSettings,
   | "test_mode" | "test_usernames" | "delivery_info" | "payment_info" | "extra_info" | "whatsapp" | "offer_name" | "offer_price"
-  | "offer_details" | "offer_product_ids" | "auto_reply_texts" | "daily_reply_limit" | "daily_budget_usd"
+  | "offer_details" | "offer_product_ids" | "auto_reply_texts" | "daily_reply_limit" | "manual_pause_hours" | "daily_budget_usd"
 >;
 
 export async function saveBotSettings(input: BotSettingsInput): Promise<void> {
@@ -86,6 +86,7 @@ export async function saveBotSettings(input: BotSettingsInput): Promise<void> {
   if (!input.offer_name.trim()) throw new Error("اسم العرض مطلوب");
   if (!(input.daily_budget_usd >= 0)) throw new Error("الحد اليومي غير صالح");
   if (!Number.isInteger(input.daily_reply_limit) || input.daily_reply_limit < 1 || input.daily_reply_limit > 100) throw new Error("حد الردود بين 1 و100");
+  if (!(input.manual_pause_hours >= 0.5 && input.manual_pause_hours <= 168)) throw new Error("مدة السكوت بين نص ساعة و168 ساعة");
   await patchSettings({
     test_mode: input.test_mode,
     test_usernames: [...new Set(input.test_usernames.map((u) => u.trim().replace(/^@/, "").toLowerCase()).filter(Boolean))],
@@ -99,6 +100,7 @@ export async function saveBotSettings(input: BotSettingsInput): Promise<void> {
     offer_product_ids: input.offer_product_ids,
     auto_reply_texts: input.auto_reply_texts.map((t) => t.trim()).filter(Boolean),
     daily_reply_limit: input.daily_reply_limit,
+    manual_pause_hours: input.manual_pause_hours,
     daily_budget_usd: input.daily_budget_usd,
   });
 }
