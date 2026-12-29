@@ -286,6 +286,10 @@ async function answer(igsid: string) {
       ...(reply.action === "complaint" ? { complaint_reason: reply.reason.slice(0, 120), complaint_at: iso() } : {}),
     }).eq("igsid", igsid)
   );
+  for (const m of reply.missing) {
+    const { error } = await db().rpc("bot_log_question", { p_question: m.question, p_product: m.product, p_same: m.same_as, p_igsid: igsid });
+    if (error) throw new Error(`db: ${error.message}`);
+  }
   await db().rpc("bot_add_usage", { p_day: day, p_cost: 0, p_calls: 0, p_replies: 1 });
 }
 

@@ -39,23 +39,59 @@ const PROMISE_RE =
 export interface Allowed {
   numbers: Set<number>; // prices from the tools
   urls: Set<string>;
+  notes: string; // the owner's own answers: what they state may be repeated as it is
   source: string; // everything the model was given: other numbers (grams, pieces, phone) must appear in it
+}
+
+// Ways of telling a customer "I don't know" or "we don't have it", in the three languages (Arabic after plain()).
+const NOT = "(?<!\\p{L})(?:ما|مش|مو|لا|لم|غير|ليس|ليست|بدون)";
+const DONT_KNOW = [
+  `${NOT} ?(?:عم )?(?:ب|بن|ن|ا|ت)?(?:عرف|عارف)`,
+  "(?<!\\p{L})(?:ب|بن)?عرفش",
+  `${NOT} (?:هو |هي |كتير |حاليا |هلا )?(?:ال)?(?:موجود|مكتوب|مذكور|محدد|مدون|مسجل|معروف|متوفر|متاح|مبين|موضح|متاكد)`,
+  "(?<!\\p{L})(?:ما|مش|مو|لا|ليس|ليست)(?: ?في| ?فيش| يوجد| توجد)? (?:عنا|عندنا|عندي|لدي|لدينا|معي)(?!\\p{L})",
+  "(?<!\\p{L})(?:لا يوجد|لا توجد|ما في|مافي|ما فيه|مفيش|بدون)[^.!؟\\n]{0,20}(?:معلوم|تفاصيل|تفصيل|جواب|فكره|بيانات)",
+  `${NOT} (?:ب|بن|ن|ا)?(?:قدر|ستطيع|ست?طيع|قادر)\\p{L}*[^.!؟\\n]{0,15}(?:جاوب|رد|فيدك|حدد|اكد|عطيك|ساعد|حكيلك|احكي|عرف)`,
+  "(?<!\\p{L})(?:ما|لا) (?:ب|بن|ن)?بيع",
+  "معلوم\\p{L}* ناقص",
+  `الداتابيس|قاعد[هة] البيانات|${NOT}[^.!؟\\n]{0,30}(?:الموقع|موقعنا)|(?:الموقع|موقعنا)[^.!؟\\n]{0,20} (?:ما|مش|غير) `,
+  "\\b(?:do not|don't|didn't|did not) (?:\\w+ )?(?:know|have|carry|sell|stock|offer|see|find)\\b|\\bnot sure\\b|\\bunsure\\b|\\bno (?:\\w+ )?(?:info|information|details?|data|idea)\\b",
+  "\\b(?:not|isn't|aren't|wasn't) (?:\\w+ )?(?:available|listed|mentioned|specified|stated|known|provided|in stock|on (?:the|our) (?:site|website))\\b|\\b(?:unavailable|out of stock|database|unlisted)\\b",
+  "\\b(?:can't|cannot|can not|couldn't|could not|unable to) (?:\\w+ )?(?:answer|say|tell|confirm|provide|find|help|verify|give)\\b",
+  "bilmiyor|bilemiyor|emin değil|belirtilme|belirtilmi[yş]or|yer almıyor|yer almamakta|yazmıyor|yazılı değil|mevcut değil|bulunmuyor|bulunmamakta|bulamad|belli değil|satmıyoruz|veritaban",
+  "(?:cevap|yanıt|bilgi)\\p{L}* (?:veremi|veremem|verem)|yanıtlayam|cevaplayam|söyleyem|paylaşam|teyit edem",
+  "(?:bilgi|detay|ürün|model|elim|biz|site|stok|mağaza|saat)\\p{L}*[^.!?\\n]{0,30}(?<!\\p{L})(?:yok|değil)(?!\\p{L})",
+].map((p) => new RegExp(p, "giu"));
+
+const plain = (s: string) =>
+  stripBidi(s).replace(/[\u064B-\u0652\u0640]/g, "").replace(/[أإآ]/g, "ا").replace(/ى/g, "ي").replace(/ة/g, "ه").replace(/[’‘`]/g, "'").replace(/[ \t]+/g, " ");
+
+/** The first "I don't know" wording in a reply, or null. Something the owner wrote that way is a fact, not a gap. */
+export function dontKnow(reply: string, notes = ""): string | null {
+  const said = plain(reply.replace(URL_RE, " "));
+  const owner = plain(notes);
+  for (const re of DONT_KNOW) for (const m of said.matchAll(re)) if (!owner.includes(m[0].trim())) return m[0].trim();
+  return null;
 }
 
 /** Returns what is wrong with the reply (fed back to the model for one retry), or null. */
 export function violation(reply: string, allowed: Allowed, budgetBytes: number): string | null {
   const bad = moneyIn(reply).find((n) => !allowed.numbers.has(n));
   if (bad !== undefined) return `ذكرت سعر ${bad} وهو غير موجود في نتائج الأدوات. ابحث بالأداة أو قل إنك بتتأكد منها عالواتساب.`;
-  const plain = digits(reply.replace(URL_RE, " ")).replace(/\+?\d[\d ]{9,}/g, " ");
-  const stray = (plain.match(/\d+/g) ?? []).find((n) => Number(n) >= 50 && !allowed.numbers.has(Number(n)) && !digits(allowed.source).includes(n));
+  const rest = digits(reply.replace(URL_RE, " ")).replace(/\+?\d[\d ]{9,}/g, " ");
+  const stray = (rest.match(/\d+/g) ?? []).find((n) => Number(n) >= 50 && !allowed.numbers.has(Number(n)) && !digits(allowed.source).includes(n));
   if (stray) return `الرقم ${stray} غير موجود في نتائج الأدوات أو معلومات المتجر.`;
   if (PROMISE_RE.test(reply)) return "ممنوع توعد باسترجاع أو تبديل أو تعويض، ولا تذكره كأنه رح يصير. اعتذر واحكي إن الفريق بيتابع معه عالواتساب.";
-  if (/\d+\s*[%٪]|[%٪]\s*\d+|yüzde\s*\d+/i.test(digits(reply))) return "ممنوع ذكر أي نسبة خصم.";
+  const percents = (s: string) => [...digits(s).matchAll(/(\d+)\s*[%٪]|[%٪]\s*(\d+)|yüzde\s*(\d+)/gi)].map((m) => m[1] ?? m[2] ?? m[3]);
+  const stated = percents(allowed.notes); // "100% cotton"
+  if (percents(reply).some((p) => !stated.includes(p))) return "ممنوع ذكر أي نسبة خصم.";
   if (/مجان|ببلاش|\bfree (?:shipping|delivery|of charge)|\bfor free\b|ücretsiz|bedava/i.test(reply)) return "ممنوع ذكر كلمة مجاني أو ما يشبهها بأي لغة.";
   for (const u of reply.match(URL_RE) ?? []) {
     const url = u.replace(/[.,!؟?]+$/, "");
     if (!allowed.urls.has(url)) return `الرابط ${url} غير موجود في نتائج الأدوات.`;
   }
+  const gap = dontKnow(reply, allowed.notes);
+  if (gap) return `فيه عبارة ممنوعة: «${gap}». لا تحكي إنك ما بتعرف أو إن الإشي مش موجود، ولا تذكر الموقع كسبب. جاوب اللي بتعرفه، وحوّل الباقي بلباقة عالواتساب، واكتب التفصيل الناقص بخانة missing.`;
   if (byteLength(reply) > budgetBytes) return "الرد طويل. اختصره إلى سطرين أو ثلاثة.";
   return null;
 }

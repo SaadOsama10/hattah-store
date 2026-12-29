@@ -7,7 +7,7 @@ import { loadSettings } from "@/lib/bot/engine";
 import { hearVoice, seePhotos } from "@/lib/bot/customer-media";
 import { isEmojiOnly, resolveMedia } from "@/lib/bot/media";
 import { repeatedOutgoingTexts } from "@/lib/bot/meta";
-import { istanbulDay, type BotConversation, type BotMessage, type BotSettings, type BotTurn, type BotUsage } from "@/lib/bot/types";
+import { istanbulDay, type BotConversation, type BotMessage, type BotQuestion, type BotSettings, type BotTurn, type BotUsage } from "@/lib/bot/types";
 
 function check(error: { message: string } | null) {
   if (error) throw new Error(error.message);
@@ -18,7 +18,10 @@ async function patchSettings(patch: Partial<BotSettings>) {
   check(error);
 }
 
+export type BotQuestionRow = BotQuestion & { product: string | null };
+
 export interface BotDashboard {
+  questions: BotQuestionRow[]; // open ones, and the answers the bot uses
   settings: BotSettings;
   conversations: BotConversation[];
   usage: BotUsage[];
@@ -30,19 +33,22 @@ export interface BotDashboard {
 export async function getBotDashboard(): Promise<BotDashboard> {
   await assertAdminSession();
   const db = getServiceSupabaseClient();
-  const [settings, conversations, usage, products, posts] = await Promise.all([
+  const [settings, conversations, usage, products, posts, questions] = await Promise.all([
     loadSettings(),
     db.from("bot_conversations").select("*").order("complaint_at", { ascending: false, nullsFirst: false }).order("updated_at", { ascending: false }).limit(100),
     db.from("bot_usage").select("*").order("day", { ascending: false }).limit(14),
     db.from("products").select("id, name_ar").order("name_ar"),
     db.from("social_posts").select("ig_media_id, post_type, published_at, products(name_ar)").eq("status", "published").not("ig_media_id", "is", null).order("published_at", { ascending: false }).limit(25),
+    db.from("bot_questions").select("*, products(name_ar)").or("status.eq.open,answer.not.is.null").order("times", { ascending: false }).order("last_asked_at", { ascending: false }).limit(300),
   ]);
   check(conversations.error);
   check(usage.error);
   check(products.error);
   check(posts.error);
+  check(questions.error);
   return {
     settings,
+    questions: (questions.data ?? []).map(({ products: p, ...q }) => ({ ...(q as BotQuestion), product: (p as unknown as { name_ar: string } | null)?.name_ar ?? null })),
     conversations: (conversations.data ?? []) as BotConversation[],
     usage: (usage.data ?? []) as BotUsage[],
     today: istanbulDay(),
@@ -122,6 +128,23 @@ export async function clearComplaint(igsid: string): Promise<void> {
   check(error);
 }
 
+/** Saves what the owner wrote; the bot reads it from the next message on. */
+export async function answerBotQuestion(id: number, answer: string, forStore: boolean): Promise<void> {
+  await assertAdminSession();
+  const text = answer.trim();
+  if (!text) throw new Error("اكتب الجواب أول");
+  if (text.length > 600) throw new Error("الجواب طويل، خليه أقل من 600 حرف");
+  const { error } = await getServiceSupabaseClient().from("bot_questions").update({ answer: text, for_store: forStore, status: "done", closed_at: new Date().toISOString() }).eq("id", id);
+  check(error);
+}
+
+/** Closed without teaching the bot anything. On an answered question this also makes the bot forget the answer. */
+export async function closeBotQuestion(id: number): Promise<void> {
+  await assertAdminSession();
+  const { error } = await getServiceSupabaseClient().from("bot_questions").update({ status: "done", answer: null, closed_at: new Date().toISOString() }).eq("id", id);
+  check(error);
+}
+
 export async function clearBotError(): Promise<void> {
   await assertAdminSession();
   await patchSettings({ last_error: null, last_error_at: null });
@@ -160,7 +183,7 @@ export async function tryBotReply(turns: BotTurn[]) { // media_key = the post a 
       })
     );
     const last = turns.at(-1);
-    if (last?.media_key && !/^(?:photo|voice)/.test(last.media_key) && isEmojiOnly(last.text)) return { ok: true as const, reply: { action: "skip" as const, text: "", reason: "تفاعل إيموجي على ستوري", knew: true, costUsd: 0 } };
+    if (last?.media_key && !/^(?:photo|voice)/.test(last.media_key) && isEmojiOnly(last.text)) return { ok: true as const, reply: { action: "skip" as const, text: "", reason: "تفاعل إيموجي على ستوري", knew: true, missing: [], costUsd: 0 } };
     return { ok: true as const, reply: await think(clean, settings, clean.some((t) => t.source === "bot" && t.text !== "—")) };
   } catch (e) {
     return { ok: false as const, error: (e as Error).message };

@@ -8,7 +8,7 @@
 - `src/lib/supabase/` — `public.ts` (anon)، `service.ts` (service role، سيرفر فقط)، `types.ts`.
 - `src/lib/inventory-period.ts` — حساب فلتر الفترة الزمنية (بالسنتات كأعداد صحيحة).
 - `messages/{ar,en,tr}.json` — الترجمات. واجهة الأدمن عربية فقط (نصوص مباشرة).
-- `supabase/migrations/NNN_*.sql` — الـ migrations مرقّمة (آخر واحد 046). `supabase/schema.sql` المخطط الكامل.
+- `supabase/migrations/NNN_*.sql` — الـ migrations مرقّمة (آخر واحد 047). `supabase/schema.sql` المخطط الكامل.
 - الأسرار في `.env.local` (لا تُطبع ولا تُرفع): `NEXT_PUBLIC_SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `ADMIN_PASSWORD`, `ADMIN_SESSION_SECRET`.
 
 ## منتج بدون سعر (migration 035)
@@ -35,12 +35,13 @@
 - صفحة `/admin/sales` (إضافة/تعديل/حذف، مجمّعة حسب اليوم). `/admin/inventory` (فلتر الفترة، `view=sales`، الملخصات) تقرأ المبيعات من `sales` فقط؛ **الصافي = المبيعات − المشتريات**، والمشتريات من دفعات الدفتر. `inventory_log.quantity_sold/unit_sale_price` لم تعد تدخل أي مجموع.
 - دفعات "الإيرادات التوثيقية" القديمة نُقلت إلى `sales` (28/10 → حُذفت من الدفتر). لا تُنشئ دفعات إيرادات جديدة: سجّل البيع من `/admin/sales`. دفعات المشتريات: `status = 'in_stock'`، `amount_paid` = المدفوع فعليًا.
 
-## بوت رسائل إنستغرام (`/admin/bot`، migration 041–046)
+## بوت رسائل إنستغرام (`/admin/bot`، migration 041–047)
 - `src/lib/bot/`: `meta.ts` (Graph API)، `engine.ts` (المنطق)، `brain.ts` (OpenAI Responses، الموديل `BOT_OPENAI_MODEL` افتراضي `gpt-6-luna`، `store:false`)، `catalog.ts` (أداة `search_products` من الداتابيس لحظة السؤال)، `guard.ts` (يرفض أي سعر/رابط/نسبة ليست من نتائج الأدوات). Webhook: `/api/instagram/webhook` (توقيع `META_APP_SECRET`، verify token مشتق منه). إعادة الربط: `POST /api/instagram/connect?action=webhook` بجلسة أدمن.
 - **إنستغرام فقط**: اشتراك التطبيق `object=instagram`؛ لا تضف `object=page` (ماسنجر). توكن الرسائل `IG_BOT_TOKEN` منفصل عن توكن النشر `META_ACCESS_TOKEN`؛ لا تعمل Revoke من `hattah-bot` لأنه يلغي الاثنين. يعمل بـ Standard Access (جُرّب 29/12/2026 من حساب غير مضاف) بشرط أن يبقى تطبيق Meta «منشور».
 - جداول `bot_settings` (صف واحد)، `bot_conversations`، `bot_messages` (`mid` فريد)، `bot_usage`: RLS بلا policy. pg_cron `hattah-bot-cleanup` يحذف ما عمره 30 يومًا. **لا ترفع محادثة أو اسم زبون للريبو (عام).**
 - **معرفة المنتج من الستوري/البوست/الريل/الإعلان/الرسالة المقتبسة** (`media.ts`): جدول `bot_media` (رقم الوسيط ← منتجات). trigger `bot_link_post` على `social_posts` يربط أي منشور لحظة حفظ `ig_media_id`، من أي مسار نشر. منشور فيه أكثر من منتج: ضع `manual_params.product_ids` (uuid[]) في الصف قبل النشر. منشور بلا منتج: `/api/social/cron` يتعرّف عليه من الغلاف (`linkNewPosts`)؛ ستوري منشورة يدويًا: من صورتها عند أول رد. غير متأكد ⇒ يسأل. الصور لا تُحفظ. فحص: `GET /api/instagram/connect?check=stories` بجلسة أدمن.
 - **صور وصوت الزبون** (`customer-media.ts`): الصورة تُحلَّل بخطوتين (نوعها وأقرب الأسماء ← مقارنة بصور المنتجات) و`media_key` يحمل النتيجة (`photo:same|unsure|none|other|private|failed`)؛ الصوت عبر `gpt-transcribe` (`voice|voice:failed`). `product_ids` = null يعني التحليل لم ينتهِ (الرد ينتظره). إيصال/بيانات شخصية ⇒ رد ثابت وتحويل للواتساب. لا يُحفظ أي ملف. أرقام الهاتف في الردود تمرّ بـ `ltrPhones`.
+- **معلومة ناقصة** (047): ممنوع «ما بعرف/مش موجود/مش مكتوب بالموقع» بأي لغة (`dontKnow` في `guard.ts`: إعادة توليد مرة، ثم رد واتساب جاهز `ASK_WHATSAPP`). الموديل يكتب التفصيل بخانة `missing` ← `bot_log_question` ← جدول `bot_questions` (التكرار يُجمع عبر `same_as`) ← قسم «أسئلة بدها جواب» في `/admin/bot`. جواب المالك يبقى في الصف نفسه: للمنتج يصل عبر `confirmed_by_owner` في `catalog.ts`، وللمتجر (`for_store` أو بلا منتج) عبر `knowledge()` في `brain.ts`. لا توجد طريقة إشعار (إيميل) في المشروع.
 - الـ echo: منّا (نفس mid/النص) ← يُتجاهل؛ خلال 7 ثوانٍ من رسالة الزبون أو ضمن `auto_reply_texts` ← رد تلقائي من Meta؛ غير ذلك ← رد يدوي يُسكت البوت `manual_pause_hours` (إعداد في `/admin/bot`، افتراضي ساعتان) من آخر رد يدوي، ثم يرجع وحده ويرد على الرسائل الجديدة فقط؛ زر الإيقاف لا ينتهي وحده. لا يُسكت المحادثة إلا الرد اليدوي أو زر الإيقاف: بعد إعطاء رقم الواتساب يستمر البوت بالرد (الرقم يُضاف بالكود أول مرة وعند الطلب/الشكوى فقط). الشكوى (`action=complaint`) تضبط `complaint_at` فيظهر تنبيه في `/admin/bot`، و`guard.ts` يرفض أي وعد باسترجاع/تبديل/تعويض. سلوك البوت مذكور في صفحة الخصوصية (`legal.privacySections`)؛ حدّثها إن تغيّر.
 
 ## قواعد العمل

@@ -19,10 +19,11 @@ interface Row {
   product_sizes: { label: string }[];
   product_colors: { label_ar: string; label_en: string; label_tr: string }[];
   product_quantities: { label_ar: string; label_en: string; label_tr: string; price: number }[];
+  bot_questions?: { question: string; answer: string | null; for_store: boolean }[];
 }
 
 const SELECT =
-  "id, name_ar, name_en, name_tr, category, price, sale_price, price_on_request, product_sizes(label, sort_order), product_colors(label_ar, label_en, label_tr, sort_order), product_quantities(label_ar, label_en, label_tr, price, sort_order)";
+  "id, name_ar, name_en, name_tr, category, price, sale_price, price_on_request, product_sizes(label, sort_order), product_colors(label_ar, label_en, label_tr, sort_order), product_quantities(label_ar, label_en, label_tr, price, sort_order), bot_questions(question, answer, for_store)";
 
 /** Folds Arabic spelling variants and Turkish letters so "الهودي للأطفال" finds "هودي ... للأطفال". */
 export function fold(s: string): string {
@@ -104,6 +105,7 @@ function describe(p: Row, lang: Lang, s: BotSettings) {
   const inOffer = s.offer_enabled && s.offer_product_ids.includes(p.id);
   const price = effectivePrice(Number(p.price), p.sale_price === null ? null : Number(p.sale_price));
   const options = [...(p.product_quantities ?? [])];
+  const notes = (p.bot_questions ?? []).filter((q) => q.answer && !q.for_store).map((q) => ({ question: q.question, answer: q.answer }));
   return {
     name: (lang === "tr" ? p.name_tr : lang === "en" ? p.name_en : p.name_ar) || p.name_ar,
     ...(p.price_on_request
@@ -112,8 +114,11 @@ function describe(p: Row, lang: Lang, s: BotSettings) {
         ? { options: options.map((o) => ({ option: label(o), price_try: Number(o.price) })) }
         : { price_try: price }),
     ...(inOffer ? { offer: { name: s.offer_name, price_try: Number(s.offer_price), applies_to: s.offer_details } } : {}),
-    sizes_on_site: p.product_sizes?.length ? p.product_sizes.map((x) => x.label) : "غير مذكورة على الموقع",
-    colors_on_site: p.product_colors?.length ? p.product_colors.map(label) : "غير مذكورة على الموقع",
+    // A missing detail is left out and named here, without wording the model could repeat to the customer.
+    ...(p.product_sizes?.length ? { sizes: p.product_sizes.map((x) => x.label) } : {}),
+    ...(p.product_colors?.length ? { colors: p.product_colors.map(label) } : {}),
+    ask_team_for: [...(p.product_sizes?.length ? [] : ["sizes"]), ...(p.product_colors?.length ? [] : ["colors"]), "material", "care", "dimensions", "stock"],
+    ...(notes.length ? { confirmed_by_owner: notes } : {}),
     url: absoluteUrl(`/${lang}/product/${productSlug(p)}`),
   };
 }

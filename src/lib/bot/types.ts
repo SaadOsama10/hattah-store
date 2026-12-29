@@ -53,6 +53,19 @@ export interface BotMessage {
   sent_at: string;
 }
 
+/** Something the bot could not answer. With an answer it is a fact the bot uses from then on. */
+export interface BotQuestion {
+  id: number;
+  product_id: string | null; // null = about the store
+  question: string;
+  times: number;
+  igsid: string | null; // the last conversation that asked, while it exists
+  answer: string | null;
+  for_store: boolean;
+  status: "open" | "done";
+  last_asked_at: string;
+}
+
 export interface BotUsage {
   day: string;
   cost_usd: number;

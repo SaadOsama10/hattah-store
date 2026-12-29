@@ -1,14 +1,14 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useEffect, useState, useTransition } from "react";
 import { AlertTriangle, Pause, Play, Power, Send } from "lucide-react";
 import { useRouter } from "@/i18n/navigation";
 import { Button } from "@/components/ui/Button";
 import { Toggle } from "@/components/ui/Toggle";
 import { cn } from "@/lib/cn";
 import {
-  clearBotError, clearComplaint, getBotMessages, saveBotSettings, setBotEnabled, setConversationStatus, setOfferEnabled, suggestAutoReplies, tryBotFile, tryBotReply,
-  type BotDashboard, type BotSettingsInput,
+  answerBotQuestion, clearBotError, clearComplaint, closeBotQuestion, getBotMessages, saveBotSettings, setBotEnabled, setConversationStatus, setOfferEnabled, suggestAutoReplies, tryBotFile, tryBotReply,
+  type BotDashboard, type BotQuestionRow, type BotSettingsInput,
 } from "@/actions/bot";
 import type { BotConversation, BotMessage, BotTurn } from "@/lib/bot/types";
 
@@ -47,6 +47,9 @@ export function BotManager({ data }: { data: BotDashboard }) {
         setMsg({ ok: false, text: (e as Error).message });
       }
     });
+
+  const [wanted, setWanted] = useState<{ igsid: string; at: number } | null>(null); // conversation opened from a question
+  const openConversation = (igsid: string) => setWanted({ igsid, at: Date.now() });
 
   const spent = Number(data.usage.find((u) => u.day === today)?.cost_usd ?? 0);
   const complaints = data.conversations.filter((c) => c.complaint_at);
@@ -118,7 +121,8 @@ export function BotManager({ data }: { data: BotDashboard }) {
 
       {msg && <p role="status" className={cn("font-inter text-sm", msg.ok ? "text-forest" : "text-terracotta-deep")}>{msg.text}</p>}
 
-      <Conversations rows={data.conversations} run={run} pending={pending} />
+      <Questions rows={data.questions} conversations={data.conversations} onOpen={openConversation} run={run} pending={pending} />
+      <Conversations key={wanted?.at} wanted={wanted?.igsid ?? null} rows={data.conversations} run={run} pending={pending} />
       <TryBox posts={data.posts} />
       <Usage usage={data.usage} today={today} limit={Number(s.daily_budget_usd)} />
       <SettingsForm data={data} run={run} pending={pending} />
@@ -141,13 +145,78 @@ function Alert({ title, children, action }: { title: string; children: React.Rea
   );
 }
 
-function Conversations({ rows, run, pending }: { rows: BotConversation[]; run: Run; pending: boolean }) {
+function Questions({ rows, conversations, onOpen, run, pending }: { rows: BotQuestionRow[]; conversations: BotConversation[]; onOpen: (igsid: string) => void; run: Run; pending: boolean }) {
+  const open = rows.filter((q) => q.status === "open");
+  const answered = rows.filter((q) => q.answer);
+  return (
+    <section className={card}>
+      <h2 className={heading}>أسئلة بدها جواب ({open.length})</h2>
+      <p className={hint}>أسئلة البوت حوّلها عالواتساب لأن جوابها مش عنده. اكتب الجواب مرة وحدة، والبوت بيستعمله من الرسالة الجاية.</p>
+      {open.length === 0 && <p className="font-inter text-sm text-cream-secondary/70">ما في أسئلة معلّقة.</p>}
+      <ul className="divide-y divide-cream/10">
+        {open.map((q) => <Question key={q.id} q={q} conversation={conversations.find((c) => c.igsid === q.igsid)} onOpen={onOpen} run={run} pending={pending} />)}
+      </ul>
+      {answered.length > 0 && (
+        <details>
+          <summary className="cursor-pointer font-inter text-sm text-terracotta">الأجوبة المحفوظة ({answered.length})</summary>
+          <ul className="divide-y divide-cream/10">
+            {answered.map((q) => <Question key={q.id} q={q} onOpen={onOpen} run={run} pending={pending} />)}
+          </ul>
+        </details>
+      )}
+    </section>
+  );
+}
+
+function Question({ q, conversation, onOpen, run, pending }: { q: BotQuestionRow; conversation?: BotConversation; onOpen: (igsid: string) => void; run: Run; pending: boolean }) {
+  const [answer, setAnswer] = useState(q.answer ?? "");
+  const [forStore, setForStore] = useState(q.for_store || !q.product_id);
+  const saved = !!q.answer;
+  return (
+    <li className="space-y-2 py-3 font-inter text-sm">
+      <p className="font-semibold text-cream">{q.question}</p>
+      <p className={cn(hint, "flex flex-wrap gap-x-3 gap-y-1")}>
+        <span>{q.product ?? "عن المتجر"}</span>
+        <span>{q.times === 1 ? "انسأل مرة" : `انسأل ${q.times} مرات`}</span>
+        <span>آخر مرة {when(q.last_asked_at)}</span>
+        {conversation && <button type="button" onClick={() => onOpen(conversation.igsid)} className="text-terracotta underline">افتح المحادثة <span dir="ltr">{nameOf(conversation)}</span></button>}
+      </p>
+      <textarea rows={2} maxLength={600} value={answer} onChange={(e) => setAnswer(e.target.value)} aria-label={`جواب: ${q.question}`} placeholder="اكتب الجواب هون…" className={field} />
+      <div className="flex flex-wrap items-center gap-3">
+        {q.product_id && (
+          <select value={forStore ? "store" : "product"} onChange={(e) => setForStore(e.target.value === "store")} aria-label="الجواب بينطبق على" className={cn(field, "w-auto")}>
+            <option value="product">لهالمنتج بس</option>
+            <option value="store">لكل المتجر</option>
+          </select>
+        )}
+        <Button type="button" disabled={pending || !answer.trim()} onClick={() => run(() => answerBotQuestion(q.id, answer, forStore), "انحفظ الجواب، والبوت بيستعمله من هلأ")}>احفظ الجواب</Button>
+        <button
+          type="button"
+          disabled={pending}
+          onClick={() => { if (!saved || confirm("البوت رح ينسى هالجواب. متأكد؟")) run(() => closeBotQuestion(q.id)); }}
+          className="rounded-lg border border-cream/20 px-3 py-1.5 text-xs text-cream hover:border-terracotta disabled:opacity-50"
+        >
+          {saved ? "احذف الجواب" : "تم"}
+        </button>
+      </div>
+    </li>
+  );
+}
+
+function Conversations({ rows, wanted, run, pending }: { rows: BotConversation[]; wanted: string | null; run: Run; pending: boolean }) {
   const [onlyHandoff, setOnlyHandoff] = useState(false);
   const [open, setOpen] = useState<string | null>(null);
   const [messages, setMessages] = useState<BotMessage[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const handoffs = rows.filter((r) => r.handoff_at).length;
   const shown = onlyHandoff ? rows.filter((r) => r.handoff_at) : rows;
+
+  useEffect(() => {
+    if (!wanted) return;
+    void show(wanted);
+    document.getElementById(`conversation-${wanted}`)?.scrollIntoView({ behavior: "smooth", block: "center" });
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- remounted (key) for every click on a question's link
+  }, []);
 
   async function show(igsid: string) {
     if (open === igsid) return setOpen(null);
@@ -175,7 +244,7 @@ function Conversations({ rows, run, pending }: { rows: BotConversation[]; run: R
         {shown.map((c) => {
           const state = stateOf(c);
           return (
-            <li key={c.igsid} className={cn("py-3", c.complaint_at && "my-2 rounded-xl border-2 border-terracotta-deep bg-terracotta-deep/10 px-3")}>
+            <li key={c.igsid} id={`conversation-${c.igsid}`} className={cn("py-3", c.complaint_at && "my-2 rounded-xl border-2 border-terracotta-deep bg-terracotta-deep/10 px-3")}>
               {c.complaint_at && (
                 <div className="mb-2 flex flex-wrap items-center justify-between gap-2 font-inter text-sm font-bold text-terracotta-deep">
                   <span className="flex items-center gap-2"><AlertTriangle size={16} /> شكوى{c.complaint_reason ? `: ${c.complaint_reason}` : ""} · {when(c.complaint_at)}</span>
@@ -259,7 +328,7 @@ function TryBox({ posts }: { posts: BotDashboard["posts"] }) {
       const r = await tryBotReply(next.map(({ source, kind, text: t, context, media_key, product_ids }) => ({ source, kind, text: t, context, media_key, product_ids })));
       if (!r.ok) return setError(r.error);
       const label = { reply: "رد", handoff: "توجيه عالواتساب", complaint: "شكوى، بيطلعلك تنبيه", skip: "ما بيرد" }[r.reply.action];
-      setTurns([...next, { source: "bot", kind: "text", text: r.reply.text || "—", context: null, note: `${label} · ${r.reply.reason} · $${r.reply.costUsd.toFixed(5)}` }]);
+      setTurns([...next, { source: "bot", kind: "text", text: r.reply.text || "—", context: null, note: `${label} · ${r.reply.reason}${r.reply.missing.length ? ` · بدها جواب منك: ${r.reply.missing.map((m) => m.question).join(" + ")}` : ""} · $${r.reply.costUsd.toFixed(5)}` }]);
   }
 
   return (
