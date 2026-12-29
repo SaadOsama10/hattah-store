@@ -92,11 +92,12 @@ export async function resolveMedia(ref: MediaRef, settings: BotSettings): Promis
   const productIds = await recognise(image, caption, settings);
   if (!productIds) return { productIds: [], note: null }; // could not look: nothing learned, try again next time
   const key = post?.ig_media_id ?? ref.key;
+  const note = productIds.length > 1 ? "اتعرفنا على هالمنتجات من الصورة، وممكن يكون ظاهر غيرها" : null;
   if (/\d/.test(key)) {
-    const { error } = await db().from("bot_media").upsert({ media_key: key, product_ids: productIds, source: "vision" }, { onConflict: "media_key", ignoreDuplicates: true });
+    const { error } = await db().from("bot_media").upsert({ media_key: key, product_ids: productIds, note, source: "vision" }, { onConflict: "media_key", ignoreDuplicates: true });
     if (error) console.warn("[ig-bot] media:", error.message);
   }
-  return { productIds, note: null };
+  return { productIds, note };
 }
 
 async function remembered(keys: string[]): Promise<MediaProducts | null> {

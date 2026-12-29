@@ -1,8 +1,8 @@
 import "server-only";
 import { getServiceSupabaseClient } from "@/lib/supabase/service";
 import { SITE_URL } from "@/lib/site";
-import { productsById, searchProducts } from "@/lib/bot/catalog";
-import { collectNumbers, MAX_BYTES, byteLength, tidy, violation, type Allowed } from "@/lib/bot/guard";
+import { fold, productsById, searchProducts, tokens } from "@/lib/bot/catalog";
+import { collectNumbers, MAX_BYTES, byteLength, moneyIn, tidy, violation, type Allowed } from "@/lib/bot/guard";
 import { istanbulDay, type BotSettings, type BotTurn } from "@/lib/bot/types";
 
 const MODEL = () => process.env.BOT_OPENAI_MODEL || "gpt-6-luna";
@@ -190,20 +190,26 @@ async function withProducts(turns: BotTurn[], settings: BotSettings) {
   // A quoted message that names no product adds its text only; the product being discussed stays the same.
   const pointing = turns.filter((t) => t.source === "customer" && t.media_key && (t.media_key !== "message" || t.product_ids?.length));
   const latest = pointing.at(-1);
-  if (!latest) return { turns, facts: [], section: null };
+  if (!latest) return { turns, facts: [], section: null, mustAsk: false };
   const products = await productsById([...new Set(pointing.flatMap((t) => t.product_ids ?? []))], settings);
   const named = turns.map((t) => {
     const names = products.filter((p) => t.product_ids?.includes(p.id)).map((p) => p.facts.name);
     return names.length ? { ...t, context: [t.context, `المنتجات: ${names.join("، ")}`].filter(Boolean).join(". ") } : t;
   });
   const facts = products.filter((p) => latest.product_ids?.includes(p.id)).map((p) => p.facts);
+  // "بكم؟" on a video of several products names none of them: the answer is "which one?", never one product's price.
+  const sinceReply = turns.slice(turns.findLastIndex((t) => t.source === "bot") + 1);
+  const asked = sinceReply.filter((t) => t.source === "customer").map((t) => t.text ?? "").join(" ");
+  const names = fold(facts.map((f) => `${f.name} ${f.name_en} ${f.name_tr}`).join(" "));
+  const mustAsk = facts.length > 1 && sinceReply.includes(latest) && !tokens(asked).some((w) => w.length >= 3 && names.includes(w)) && !/كل|اسعار|\ball\b|hepsi/i.test(fold(asked));
   return {
+    mustAsk,
     turns: named,
     facts,
     section: `## المنتج المقصود (${latest.context ?? ""})\n${
       facts.length === 0
         ? "مش معروف: ما قدرنا نتأكد شو المنتج الظاهر. إذا سؤال الزبون عنه، اسأله أي منتج بيقصد."
-        : `${facts.length > 1 ? `ظهر فيه ${facts.length} منتجات.\n` : ""}${JSON.stringify(facts)}`
+        : `${facts.length > 1 ? `ظهر فيه ${facts.length} منتجات.${mustAsk ? " الزبون ما حدد أي واحد: ردك لازم يكون سؤال أي واحد بيقصد مع أسماء مختصرة للي ظهروا، بدون أي سعر." : ""}\n` : ""}${JSON.stringify(facts)}`
     }`,
   };
 }
@@ -256,7 +262,11 @@ export async function think(turns: BotTurn[], settings: BotSettings, greeted: bo
     const needed = out.action === "handoff" || out.action === "complaint";
     const given = needed ? hasNumber(ours.at(-1)?.text ?? null) : ours.some((t) => hasNumber(t.text));
     const contact = !given && !hasNumber(out.reply) && (needed || /واتس|whats\s?app/i.test(out.reply)) ? `\n${whatsappLine(settings)}` : "";
-    const problem = out.reply.trim() ? violation(out.reply, allowed, MAX_BYTES - byteLength(greeting + contact)) : "الرد فارغ.";
+    const problem = !out.reply.trim()
+      ? "الرد فارغ."
+      : known.mustAsk && moneyIn(out.reply).length
+        ? "ظهر أكتر من منتج والزبون ما حدد أي واحد. لا تذكر سعر: اسأله أي واحد بيقصد واذكر أسماءهم المختصرة."
+        : violation(out.reply, allowed, MAX_BYTES - byteLength(greeting + contact));
     if (problem && !retried) {
       retried = true;
       input.push({ role: "system", content: `الرد مرفوض ولم يُرسل: ${problem} اكتب ردًا مصححًا.` });

@@ -3,7 +3,7 @@
 const digits = (s: string) => s.replace(/[٠-٩]/g, (d) => String("٠١٢٣٤٥٦٧٨٩".indexOf(d)));
 const CURRENCY = "(?:₺|tl\\b|try\\b|lira|ليرة|ليره|ليرات|دولار|\\$|usd|€|يورو)";
 
-function moneyIn(text: string): number[] {
+export function moneyIn(text: string): number[] {
   const t = digits(text).toLowerCase().replace(/(\d)[.,](?=\d{3}\b)/g, "$1");
   const out: number[] = [];
   for (const m of t.matchAll(new RegExp(`(\\d+(?:[.,]\\d+)?)\\s*${CURRENCY}|${CURRENCY}\\s*(\\d+(?:[.,]\\d+)?)`, "g"))) {

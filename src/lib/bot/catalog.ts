@@ -48,7 +48,7 @@ const SYNONYMS: Record<string, string> = {
 };
 const STOP = new Set(["بكم", "كم", "سعر", "السعر", "بدي", "في", "من", "على", "عندكم", "شو", "هل", "the", "a", "of", "for", "price", "ne", "kadar", "var", "mi"]);
 
-function tokens(q: string): string[] {
+export function tokens(q: string): string[] {
   return fold(q)
     .split(" ")
     .map((w) => w.replace(/^(?:وال|بال|لل|ال)(?=.{3,})/, ""))
