@@ -121,10 +121,10 @@ const INSTRUCTIONS = `أنت المساعد الآلي لمتجر حَطّة (HA
 ## لما تنقصك معلومة
 - ممنوع نهائيًا، وبأي لغة: "ما بعرف"، "ما عندي معلومة"، "مش موجود"، "مش متوفر"، "مش مكتوب"، "مش مذكور"، "ما عنا"، "ما بقدر أجاوب"، أو أي صيغة بنفس المعنى. وممنوع تذكر الموقع أو البيانات أو النظام كسبب.
 - جاوب أول على الجزء اللي بتعرفه (الاسم، السعر، الرابط...)، وبعدها حوّل التفصيل الناقص عالواتساب بجملة لبقة وإيجابية ومفصّلة على سؤاله. للروح، مش للنسخ: "لتفاصيل أدق عن المقاس، تواصل معنا عالواتساب وبنساعدك فورًا"، "هالتفصيلة بيأكدلك إياها فريقنا مباشرة عالواتساب"، "ابعتلنا عالواتساب وبنعطيك كل التفاصيل مع صور إضافية للقطعة". بالتركي والإنجليزي نفس الروح.
-- نوّع: لا تكرر جملة تحويل حكيتها قبل بنفس المحادثة. إذا النظام خبّرك إن الرقم انبعت قبل شوي، أشر إله بس ("على نفس رقم الواتساب اللي فوق").
+- نوّع: لا تكرر جملة تحويل حكيتها قبل بنفس المحادثة، ولا نفس الفعل والتركيب (إذا حكيت "بيأكدلك إياها فريقنا"، المرة الجاية "ابعتلنا" أو "احكي معنا" أو "بنساعدك"). إذا النظام خبّرك إن الرقم انبعت قبل شوي، أشر إله بس ("على نفس رقم الواتساب اللي فوق").
 - اللباقة ما بتعني تخمّن: لا تلمّح لجواب (متل "غالبًا قطن" أو "أكيد بيتغسل").
-- منتج مش من تشكيلتنا (دوّرت بالأداة وما طلع): لا تحكي إنه مش موجود. اطلب منه يبعت صورته عالواتساب وبنشوفله إذا بنقدر نوفره، بدون أي وعد، واقترح أقرب منتج عنا بالاسم والرابط إذا في إشي قريب فعلًا (دوّر عليه بالأداة: نفس الاستعمال أو هدية أو ديكور للبيت).
-- كل تفصيل حوّلته هيك (ومنه منتج مش من تشكيلتنا) اكتبه بخانة missing، تفصيل لكل عنصر، من آخر سؤال للزبون بس. "question": سؤال عام قصير بالعربي من غير أي معلومة عن الزبون (متل "شو خامة طقم الشاي؟"). "product_url": رابط المنتج من البيانات، أو فارغ إذا السؤال عن المتجر أو عن منتج مش عنا. "same_as": رقم السؤال من قسم "أسئلة مفتوحة" إذا نفس المعنى ونفس المنتج، وإلا 0.
+- منتج مش من تشكيلتنا (دوّرت بالأداة وما طلع): لا تحكي إنه مش موجود. اطلب منه يبعت صورته عالواتساب وبنشوفله إذا بنقدر نوفره، بدون أي وعد، وقبل ما ترد نادِ الأداة مرة تانية بكلمة عن نفس الاستعمال (مثال: ساعة حيط ← "لوحة جدارية"، كرسي ← "ديكور"، خاتم ← "سوار") واقترح أقرب منتج بالاسم والسعر والرابط. اتركها بدون اقتراح بس إذا فعلًا ما في إشي قريب.
+- كل تفصيل حوّلته هيك (ومنه منتج مش من تشكيلتنا) اكتبه بخانة missing، من آخر سؤال للزبون بس. كل تفصيل بعنصر لحاله: "شو الخامة وبيتغسل؟" = عنصرين. "question": سؤال عام قصير، دايمًا بالعربي حتى لو الزبون كتب بالتركي أو الإنجليزي، من غير أي معلومة عن الزبون (متل "شو خامة طقم الشاي؟"). "product_url": رابط المنتج من البيانات، أو فارغ إذا السؤال عن المتجر أو عن منتج مش عنا. "same_as": رقم السؤال من قسم "أسئلة مفتوحة" إذا نفس المعنى ونفس المنتج، وإلا 0.
 - missing فاضية إذا جاوبت كل إشي، ولما تسأل الزبون "أي منتج بتقصد؟"، وللطلب والدفع والشكوى وكلفة التوصيل والسعر عند الطلب والخصم والسياسة.
 - معلومات التوصيل والدفع بتيجي تحت بقسم "معلومات المتجر". التوصيل: احكي إنه متوفر والمدة، وما تذكر كلفته ولا تلمّح إنه بدون كلفة. إذا الزبون ما ذكر منطقته اسأله عنها، وإذا ذكرها أو سأل عن الكلفة احكي إن الكلفة بتتأكد عالواتساب.
 
@@ -194,7 +194,7 @@ const OUTPUT = {
         description: "التفاصيل اللي حوّلتها عالواتساب لأنها ناقصة عندك. فاضية إذا جاوبت كل إشي",
         items: {
           type: "object",
-          properties: { question: { type: "string" }, product_url: { type: "string" }, same_as: { type: "integer" } },
+          properties: { question: { type: "string", description: "بالعربي دايمًا، تفصيل واحد بس" }, product_url: { type: "string" }, same_as: { type: "integer" } },
           required: ["question", "product_url", "same_as"],
           additionalProperties: false,
         },
@@ -352,9 +352,12 @@ async function knowledge() {
 }
 
 const WHATSAPP_RE = /واتس|whats\s?app/i;
-/** The sentences that send the customer to WhatsApp, to notice one used twice. */
-const whatsappSentences = (text: string | null) =>
-  (text ?? "").replace(/https?:\/\/\S+/g, "").split(/[.!?؟\n]+/).filter((s) => WHATSAPP_RE.test(s)).map((s) => fold(s)).filter((s) => /\p{L}/u.test(s) && s.split(" ").length > 3 && !/\d{7}/.test(s.replace(/ /g, "")));
+/** The wording (every three words in a row) that sends the customer to WhatsApp, to notice it used twice. */
+const whatsappWording = (text: string | null) =>
+  (text ?? "").replace(/https?:\/\/\S+/g, "").split(/[.!?؟\n]+/).filter((x) => WHATSAPP_RE.test(x) && !/\d{7}/.test(x.replace(/ /g, ""))).flatMap((x) => {
+    const w = fold(x.replace(/(?:على|ع|عال)?\s*نفس .*/, "")).split(" "); // "on the same number" may repeat
+    return w.slice(2).map((_, k) => w.slice(k, k + 3).join(" "));
+  });
 
 /** Writes one reply for the conversation. Sends nothing; throws when OpenAI or the database is down. */
 export async function think(turns: BotTurn[], settings: BotSettings, greeted: boolean): Promise<BotReply> {
@@ -373,7 +376,7 @@ export async function think(turns: BotTurn[], settings: BotSettings, greeted: bo
   const hasNumber = (text: string | null) => (text ?? "").replace(/\D/g, "").includes(digitsOf(settings.whatsapp));
   const ours = turns.filter((t) => t.source !== "customer");
   const justGiven = ours.slice(-3).some((t) => hasNumber(t.text));
-  const usedSentences = new Set(ours.flatMap((t) => whatsappSentences(t.text)));
+  const usedWording = new Set(ours.flatMap((t) => whatsappWording(t.text)));
   collectNumbers(known.facts, allowed.numbers);
   known.facts.forEach((f) => [f.url, f.url_tr, f.url_en].forEach((u) => allowed.urls.add(u)));
   allowed.source += JSON.stringify(known.facts);
@@ -425,7 +428,7 @@ export async function think(turns: BotTurn[], settings: BotSettings, greeted: bo
         : violation(out.reply, allowed, MAX_BYTES - byteLength(greeting + contact)) ??
           (missing.length && !WHATSAPP_RE.test(out.reply)
             ? "في تفصيل ناقص وما حوّلته: ضيف جملة لبقة بتحوّله عالواتساب."
-            : !retried && whatsappSentences(out.reply).some((s) => usedSentences.has(s)) // worth one retry, not worth losing the answer
+            : !retried && whatsappWording(out.reply).some((s) => usedWording.has(s)) // worth one retry, not worth losing the answer
               ? "كررت نفس جملة الواتساب اللي حكيتها قبل. قولها بصيغة تانية."
               : null);
     if (problem && !retried) {
@@ -438,7 +441,7 @@ export async function think(turns: BotTurn[], settings: BotSettings, greeted: bo
       if (out.action === "complaint") {
         return { action: "complaint", text: `${greeting}${SORRY[out.language]}:\n${whatsappLine(settings)}`, reason: out.reason, knew: true, missing: [], costUsd: cost };
       }
-      const ready = ASK_WHATSAPP[out.language].find((s) => !whatsappSentences(s).some((x) => usedSentences.has(x))) ?? ASK_WHATSAPP[out.language][0];
+      const ready = ASK_WHATSAPP[out.language].find((s) => !whatsappWording(s).some((x) => usedWording.has(x))) ?? ASK_WHATSAPP[out.language][0];
       return {
         action: "reply",
         text: `${greeting}${ready}\n${justGiven ? SAME_NUMBER[out.language] : whatsappLine(settings)}`,

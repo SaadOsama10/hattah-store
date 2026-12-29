@@ -35,7 +35,7 @@ export function fold(s: string): string {
     .replace(/ة/g, "ه")
     .replace(/ı/g, "i")
     .normalize("NFKD")
-    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/[\u0300-\u036f\u0653-\u0655]/g, "") // the last three: hamza split off ئ and ؤ
     .replace(/[^\p{L}\p{N}]+/gu, " ")
     .trim();
 }
@@ -43,6 +43,7 @@ export function fold(s: string): string {
 // Everyday words → the word used in product names.
 const SYNONYMS: Record<string, string> = {
   ولاد: "اطفال", اولاد: "اطفال", ولد: "اطفال", طفل: "اطفال", صغار: "اطفال", بيبي: "اطفال", kid: "اطفال", kids: "اطفال", child: "اطفال", children: "اطفال", cocuk: "اطفال",
+  حيط: "حايط", حيطان: "حايط", جدار: "حايط", wall: "حايط", duvar: "حايط",
   هوديز: "هودي", هوديات: "هودي", كبوت: "هودي", hoodies: "هودي", hoodie: "هودي", kapusonlu: "هودي",
   بلوزه: "تيشيرت", بلايز: "تيشيرت", تيشرت: "تيشيرت", تشيرت: "تيشيرت", كنزه: "سويت",
   كوفيه: "كوفيه", حطه: "كوفيه", كيك: "كيكه", كعكه: "كيكه", سنسال: "قلاده", سلسله: "قلاده", عقد: "قلاده", اسواره: "سوار", دوالي: "دوالي",

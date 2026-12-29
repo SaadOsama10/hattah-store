@@ -328,7 +328,7 @@ function TryBox({ posts }: { posts: BotDashboard["posts"] }) {
       const r = await tryBotReply(next.map(({ source, kind, text: t, context, media_key, product_ids }) => ({ source, kind, text: t, context, media_key, product_ids })));
       if (!r.ok) return setError(r.error);
       const label = { reply: "رد", handoff: "توجيه عالواتساب", complaint: "شكوى، بيطلعلك تنبيه", skip: "ما بيرد" }[r.reply.action];
-      setTurns([...next, { source: "bot", kind: "text", text: r.reply.text || "—", context: null, note: `${label} · ${r.reply.reason}${r.reply.missing.length ? ` · بدها جواب منك: ${r.reply.missing.map((m) => m.question).join(" + ")}` : ""} · $${r.reply.costUsd.toFixed(5)}` }]);
+      setTurns([...next, { source: "bot", kind: "text", text: r.reply.text || "—", context: null, note: `${label} · ${r.reply.reason}${r.reply.missing.length ? ` · بدها جواب منك: ${r.reply.missing.map((m) => `${m.question} (${m.product ? "للمنتج" : "للمتجر"})`).join(" + ")}` : ""} · $${r.reply.costUsd.toFixed(5)}` }]);
   }
 
   return (
