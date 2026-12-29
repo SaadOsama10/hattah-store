@@ -1,0 +1,23 @@
+# Empty scene backgrounds for the PDF catalogue (branch "catalog" only). Never touches the site or the database.
+name: catalog-images
+on:
+  push:
+    branches: [catalog]
+    paths: ["catalog/backgrounds/jobs.json"]
+permissions:
+  contents: read
+concurrency: { group: catalog-images }
+jobs:
+  generate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: node catalog/backgrounds/generate.mjs
+        env:
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: backgrounds, path: catalog/backgrounds/out, retention-days: 5, if-no-files-found: warn }

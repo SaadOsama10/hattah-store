@@ -1,0 +1,6 @@
+source/
+out/
+backgrounds/out/
+backgrounds/raw/
+.venv/
+.cache/
