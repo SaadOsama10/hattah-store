@@ -46,6 +46,8 @@ export interface BotMessage {
   kind: "text" | "postback" | "attachment";
   text: string | null;
   context: string | null;
+  media_key: string | null; // set when the message points at a story, post, ad or earlier message
+  product_ids: string[] | null;
   handled: boolean;
   sent_at: string;
 }
@@ -58,6 +60,6 @@ export interface BotUsage {
 }
 
 /** One line of the conversation as the model sees it. */
-export type BotTurn = Pick<BotMessage, "source" | "kind" | "text" | "context">;
+export type BotTurn = Pick<BotMessage, "source" | "kind" | "text" | "context"> & Partial<Pick<BotMessage, "media_key" | "product_ids">>;
 
 export const istanbulDay = (d = new Date()) => new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Istanbul" }).format(d);

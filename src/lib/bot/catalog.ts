@@ -85,6 +85,18 @@ export async function searchProducts(query: string, lang: Lang, settings: BotSet
   };
 }
 
+/** Products already known by id (from a story, post or ad), read fresh from the database, in the given order. */
+export async function productsById(ids: string[], settings: BotSettings) {
+  if (!ids.length) return [];
+  const { data, error } = await getServiceSupabaseClient().from("products").select(SELECT).in("id", ids).abortSignal(AbortSignal.timeout(8000));
+  if (error) throw new Error(`db: ${error.message}`);
+  const rows = data as unknown as Row[];
+  return ids.flatMap((id) => rows.filter((r) => r.id === id)).map((p) => ({
+    id: p.id,
+    facts: { ...describe(p, "ar", settings), name_tr: p.name_tr, name_en: p.name_en, url_tr: absoluteUrl(`/tr/product/${productSlug(p)}`), url_en: absoluteUrl(`/en/product/${productSlug(p)}`) },
+  }));
+}
+
 /** Facts only. A price-on-request product carries no number at all, so the model has nothing to quote. */
 function describe(p: Row, lang: Lang, s: BotSettings) {
   const label = (x: { label_ar: string; label_en: string; label_tr: string }) =>

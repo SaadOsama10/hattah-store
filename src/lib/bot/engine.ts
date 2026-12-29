@@ -1,6 +1,7 @@
 import "server-only";
 import { getServiceSupabaseClient } from "@/lib/supabase/service";
 import { sendInstagramText, senderUsername } from "@/lib/bot/meta";
+import { isEmojiOnly, mediaRef, resolveMedia } from "@/lib/bot/media";
 import { outageText, think, whatsappLine } from "@/lib/bot/brain";
 import { istanbulDay, type BotConversation, type BotMessage, type BotSettings } from "@/lib/bot/types";
 
@@ -9,6 +10,18 @@ const DEBOUNCE_MS = Number(process.env.BOT_DEBOUNCE_MS ?? 8000); // also lets In
 const AUTO_REPLY_WINDOW_MS = 7000; // measured: automatic replies arrive 2–5 s after the customer's message
 const MANUAL_PAUSE_MS = 24 * HOUR;
 const WINDOW_MS = 24 * HOUR; // Instagram's reply window
+
+interface Referral {
+  ad_id?: string;
+  ads_context_data?: { ad_title?: string; photo_url?: string; video_url?: string; post_id?: string };
+}
+interface SharePayload {
+  url?: string;
+  title?: string;
+  id?: string | number;
+  ig_post_media_id?: string | number;
+  reel_video_id?: string | number;
+}
 
 export interface IgEvent {
   sender?: { id?: string };
@@ -20,11 +33,12 @@ export interface IgEvent {
     is_echo?: boolean;
     is_deleted?: boolean;
     is_unsupported?: boolean;
-    attachments?: { type?: string }[];
-    referral?: { ads_context_data?: { ad_title?: string } };
-    reply_to?: { story?: unknown };
+    attachments?: { type?: string; payload?: SharePayload }[];
+    referral?: Referral;
+    reply_to?: { mid?: string; story?: { id?: string; url?: string; link_sticker_url?: string } };
   };
-  postback?: { mid?: string; title?: string };
+  postback?: { mid?: string; title?: string; referral?: Referral };
+  referral?: Referral;
 }
 
 const db = () => getServiceSupabaseClient();
@@ -107,7 +121,8 @@ async function handleInbound(e: IgEvent) {
   const attachments = e.message?.attachments ?? [];
   const text = (e.message?.text ?? e.postback?.title ?? "").trim().slice(0, 1000);
   if (!text && attachments.length > 0 && attachments.every((a) => a.type === "story_mention")) return; // a mention is not a question
-  if (!text && !attachments.length && !e.message?.is_unsupported) return;
+  const ref = mediaRef(e);
+  if (!text && !attachments.length && !e.message?.is_unsupported && !ref) return;
 
   let settings: BotSettings;
   try {
@@ -129,20 +144,32 @@ async function handleInbound(e: IgEvent) {
   if (isSilent(conversation)) return; // text of a silenced conversation is not stored
 
   const context = [
-    e.message?.referral?.ads_context_data?.ad_title ? `وصل من إعلان: ${e.message.referral.ads_context_data.ad_title.slice(0, 120)}` : "",
-    e.message?.reply_to?.story ? "رد على ستوري لا يمكنك رؤيتها" : "",
-    text && attachments.length ? "مع الرسالة صورة أو ملف لا يمكنك رؤيته" : "",
+    ref?.origin,
+    ref?.caption ? `نصه: «${ref.caption.replace(/\s+/g, " ").slice(0, 120)}»` : "",
+    text && attachments.length && !ref ? "مع الرسالة صورة أو ملف لا يمكنك رؤيته" : "",
   ].filter(Boolean).join("، ");
+  const reaction = !!e.message?.reply_to?.story && isEmojiOnly(text); // ❤️ on a story: no reply, but its product is remembered
   const { data: row, error } = await db()
     .from("bot_messages")
-    .insert({ igsid, mid, source: "customer", kind: e.postback ? "postback" : text ? "text" : "attachment", text: text || null, context: context || null, sent_at: iso(at) })
+    .insert({ igsid, mid, source: "customer", kind: e.postback ? "postback" : text ? "text" : "attachment", text: text || null, context: context || null, media_key: ref?.key ?? null, handled: reaction, sent_at: iso(at) })
     .select("id")
     .single();
   if (error?.code === "23505") return; // Meta delivered it twice
   if (error) throw new Error(`db: ${error.message}`);
 
-  await sleep(DEBOUNCE_MS);
-  const newest = must(await db().from("bot_messages").select("id").eq("igsid", igsid).eq("source", "customer").order("id", { ascending: false }).limit(1));
+  const recognised = ref
+    ? resolveMedia(ref, settings)
+        .catch((err) => {
+          console.error("[ig-bot] media:", (err as Error).message); // unknown product: the bot asks
+          return { productIds: [], note: null };
+        })
+        .then(async ({ productIds, note }) => {
+          must(await db().from("bot_messages").update({ product_ids: productIds, context: [context, note].filter(Boolean).join("، ") || null }).eq("id", row!.id));
+        })
+    : null;
+  await Promise.all([sleep(DEBOUNCE_MS), recognised]);
+  if (reaction) return;
+  const newest = must(await db().from("bot_messages").select("id").eq("igsid", igsid).eq("source", "customer").eq("handled", false).order("id", { ascending: false }).limit(1));
   if (newest?.[0]?.id !== row!.id) return; // a later message answers for all of them
 
   if (!(await lock(igsid))) throw new Error("محادثة مشغولة أكثر من 25 ثانية");
@@ -182,7 +209,7 @@ async function answer(igsid: string) {
   }
 
   let reply;
-  if (pending.every((m) => m.kind === "attachment")) {
+  if (pending.every((m) => m.kind === "attachment" && !m.media_key)) {
     reply = {
       action: "handoff" as const, knew: true, reason: "صورة أو صوت",
       text: `${conversation.greeted ? "" : "معك المساعد الآلي لحَطّة 🤍\n"}ما بقدر أشوف الصور أو أسمع الصوت، ابعتها عالواتساب${

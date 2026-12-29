@@ -4,6 +4,7 @@ import { assertAdminSession } from "@/lib/admin-auth";
 import { getServiceSupabaseClient } from "@/lib/supabase/service";
 import { think } from "@/lib/bot/brain";
 import { loadSettings } from "@/lib/bot/engine";
+import { isEmojiOnly, resolveMedia } from "@/lib/bot/media";
 import { repeatedOutgoingTexts } from "@/lib/bot/meta";
 import { istanbulDay, type BotConversation, type BotMessage, type BotSettings, type BotTurn, type BotUsage } from "@/lib/bot/types";
 
@@ -22,26 +23,35 @@ export interface BotDashboard {
   usage: BotUsage[];
   today: string;
   products: { id: string; name_ar: string }[];
+  posts: { id: string; label: string }[]; // recent posts, for "as if replying to" in the test box
 }
 
 export async function getBotDashboard(): Promise<BotDashboard> {
   await assertAdminSession();
   const db = getServiceSupabaseClient();
-  const [settings, conversations, usage, products] = await Promise.all([
+  const [settings, conversations, usage, products, posts] = await Promise.all([
     loadSettings(),
     db.from("bot_conversations").select("*").order("complaint_at", { ascending: false, nullsFirst: false }).order("updated_at", { ascending: false }).limit(100),
     db.from("bot_usage").select("*").order("day", { ascending: false }).limit(14),
     db.from("products").select("id, name_ar").order("name_ar"),
+    db.from("social_posts").select("ig_media_id, post_type, published_at, products(name_ar)").eq("status", "published").not("ig_media_id", "is", null).order("published_at", { ascending: false }).limit(25),
   ]);
   check(conversations.error);
   check(usage.error);
   check(products.error);
+  check(posts.error);
   return {
     settings,
     conversations: (conversations.data ?? []) as BotConversation[],
     usage: (usage.data ?? []) as BotUsage[],
     today: istanbulDay(),
     products: products.data ?? [],
+    posts: (posts.data ?? []).map((p) => {
+      const kind = { story: "ستوري", reel: "ريل", carousel: "كاروسيل", feed: "منشور" }[p.post_type as string] ?? p.post_type;
+      const at = new Date(p.published_at as string).toLocaleString("ar-EG-u-nu-latn", { timeZone: "Europe/Istanbul", day: "numeric", month: "numeric", hour: "2-digit", minute: "2-digit" });
+      const product = p.products as unknown as { name_ar: string } | null;
+      return { id: p.ig_media_id as string, label: `${kind} ${at}: ${product?.name_ar ?? "أكتر من منتج أو بدون منتج"}` };
+    }),
   };
 }
 
@@ -115,11 +125,22 @@ export async function clearBotError(): Promise<void> {
 }
 
 /** The bot's real reply to a typed message. Nothing is sent to Instagram or saved, but the OpenAI cost counts. */
-export async function tryBotReply(turns: BotTurn[]) {
+export async function tryBotReply(turns: BotTurn[]) { // media_key = the post a turn pretends to reply to
   await assertAdminSession();
   try {
-    const clean = turns.slice(-12).map((t) => ({ source: t.source, kind: "text" as const, text: (t.text ?? "").slice(0, 1000), context: null }));
-    return { ok: true as const, reply: await think(clean, await loadSettings(), clean.some((t) => t.source === "bot")) };
+    const settings = await loadSettings();
+    const clean = await Promise.all(
+      turns.slice(-12).map(async (t) => {
+        const turn = { source: t.source, kind: "text" as const, text: (t.text ?? "").slice(0, 1000), context: null };
+        if (!t.media_key || !/^\d+$/.test(t.media_key)) return turn;
+        const origin = "رد على ستوري من حساب المتجر";
+        const { productIds, note } = await resolveMedia({ origin, key: t.media_key, ids: [t.media_key] }, settings);
+        return { ...turn, context: [origin, note].filter(Boolean).join("، "), media_key: t.media_key, product_ids: productIds };
+      })
+    );
+    const last = turns.at(-1);
+    if (last?.media_key && isEmojiOnly(last.text)) return { ok: true as const, reply: { action: "skip" as const, text: "", reason: "تفاعل إيموجي على ستوري", knew: true, costUsd: 0 } };
+    return { ok: true as const, reply: await think(clean, settings, clean.some((t) => t.source === "bot" && t.text !== "—")) };
   } catch (e) {
     return { ok: false as const, error: (e as Error).message };
   }

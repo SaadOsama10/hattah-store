@@ -119,7 +119,7 @@ export function BotManager({ data }: { data: BotDashboard }) {
       {msg && <p role="status" className={cn("font-inter text-sm", msg.ok ? "text-forest" : "text-terracotta-deep")}>{msg.text}</p>}
 
       <Conversations rows={data.conversations} run={run} pending={pending} />
-      <TryBox />
+      <TryBox posts={data.posts} />
       <Usage usage={data.usage} today={today} limit={Number(s.daily_budget_usd)} />
       <SettingsForm data={data} run={run} pending={pending} />
     </div>
@@ -222,7 +222,8 @@ function Bubble({ source, text, note }: { source: BotMessage["source"]; text: st
   );
 }
 
-function TryBox() {
+function TryBox({ posts }: { posts: BotDashboard["posts"] }) {
+  const [post, setPost] = useState("");
   const [turns, setTurns] = useState<(BotTurn & { note?: string })[]>([]);
   const [text, setText] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -231,12 +232,13 @@ function TryBox() {
   function ask() {
     const q = text.trim();
     if (!q || pending) return;
-    const next: (BotTurn & { note?: string })[] = [...turns, { source: "customer", kind: "text", text: q, context: null }];
+    const next: (BotTurn & { note?: string })[] = [...turns, { source: "customer", kind: "text", text: q, context: null, media_key: post || null, note: post ? `رد على ${posts.find((p) => p.id === post)?.label}` : undefined }];
+    setPost("");
     setTurns(next);
     setText("");
     setError(null);
     start(async () => {
-      const r = await tryBotReply(next.map(({ source, kind, text: t, context }) => ({ source, kind, text: t, context })));
+      const r = await tryBotReply(next.map(({ source, kind, text: t, context, media_key }) => ({ source, kind, text: t, context, media_key })));
       if (!r.ok) return setError(r.error);
       const label = { reply: "رد", handoff: "توجيه عالواتساب", complaint: "شكوى، بيطلعلك تنبيه", skip: "ما بيرد" }[r.reply.action];
       setTurns([...next, { source: "bot", kind: "text", text: r.reply.text || "—", context: null, note: `${label} · ${r.reply.reason} · $${r.reply.costUsd.toFixed(5)}` }]);
@@ -255,6 +257,10 @@ function TryBox() {
         {pending && <p className={hint}>عم بيكتب…</p>}
         {error && <p className="font-inter text-sm text-terracotta-deep">{error}</p>}
       </div>
+      <select value={post} onChange={(e) => setPost(e.target.value)} aria-label="كأنه رد على" className={field}>
+        <option value="">رسالة عادية (مش رد على ستوري أو منشور)</option>
+        {posts.map((p) => <option key={p.id} value={p.id}>كأنه رد على {p.label}</option>)}
+      </select>
       <form className="flex gap-2" onSubmit={(e) => { e.preventDefault(); ask(); }}>
         <input value={text} onChange={(e) => setText(e.target.value)} aria-label="رسالة تجربة" placeholder="بكم هودي الأطفال؟" className={field} />
         <Button type="submit" disabled={pending || !text.trim()} aria-label="جرّب"><Send size={16} /></Button>

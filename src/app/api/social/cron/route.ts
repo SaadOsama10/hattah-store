@@ -1,9 +1,11 @@
 import { timingSafeEqual } from "crypto";
+import { after } from "next/server";
 import { getServiceSupabaseClient } from "@/lib/supabase/service";
+import { linkNewPosts } from "@/lib/bot/media";
 import { activeRunInfo, dispatchWorkflow, hasActiveRun, recentFailureStreak } from "@/lib/github-dispatch";
 
 export const dynamic = "force-dynamic";
-export const maxDuration = 30;
+export const maxDuration = 90; // linkNewPosts may look at one picture after the response
 
 /**
  * Reliable trigger for the social pipeline. Supabase pg_cron calls this every 5 minutes
@@ -21,6 +23,8 @@ async function handle(request: Request) {
   if (!secret || given.length !== secret.length || !timingSafeEqual(Buffer.from(given), Buffer.from(secret))) {
     return Response.json({ error: "unauthorized" }, { status: 401 });
   }
+
+  after(linkNewPosts);
 
   const supabase = getServiceSupabaseClient();
   const { data: settings } = await supabase.from("social_settings").select("enabled, auto_approve").eq("id", 1).single();

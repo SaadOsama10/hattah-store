@@ -77,6 +77,42 @@ export async function senderUsername(mid: string): Promise<string | null> {
   }
 }
 
+/** Link, caption and a still picture of one of the store's stories or posts. Null when Meta does not return it. */
+export async function mediaDetails(id: string): Promise<{ permalink?: string; caption?: string; image?: string } | null> {
+  try {
+    const m = await graph<{ permalink?: string; caption?: string; media_type?: string; media_url?: string; thumbnail_url?: string }>(
+      "GET", id, { fields: "permalink,caption,media_type,media_url,thumbnail_url" }, await botPageToken()
+    );
+    return { permalink: m.permalink, caption: m.caption, image: m.thumbnail_url ?? (m.media_type === "VIDEO" ? undefined : m.media_url) };
+  } catch (e) {
+    console.warn("[ig-bot] media lookup:", (e as Error).message);
+    return null;
+  }
+}
+
+/** A message the bot never stored (typed by the owner, or older than the bot). */
+export async function quotedMessage(mid: string): Promise<{ text?: string; image?: string; fromStore: boolean } | null> {
+  try {
+    const m = await graph<{ message?: string; from?: { id?: string }; attachments?: { data?: { image_data?: { url?: string } }[] } }>(
+      "GET", mid, { fields: "message,from,attachments" }, await botPageToken()
+    );
+    return { text: m.message || undefined, image: m.attachments?.data?.[0]?.image_data?.url, fromStore: m.from?.id === env("META_IG_USER_ID") };
+  } catch (e) {
+    console.warn("[ig-bot] quoted message:", (e as Error).message);
+    return null;
+  }
+}
+
+/** Ids of the stories live on the account now, and of the stories customers replied to: ids only, no texts. */
+export async function liveStoryIds(): Promise<string[]> {
+  const r = await graph<{ data?: { id: string }[] }>("GET", `${env("META_IG_USER_ID")}/stories`, { fields: "id" }, await botPageToken());
+  return (r.data ?? []).map((s) => s.id);
+}
+export async function repliedStoryId(mid: string): Promise<string | null> {
+  const r = await graph<{ story?: { reply_to?: { id?: string } } }>("GET", mid, { fields: "story" }, await botPageToken());
+  return r.story?.reply_to?.id ?? null;
+}
+
 /** The store's own texts that went out word for word in several conversations: candidates for automatic replies. */
 export async function repeatedOutgoingTexts(): Promise<{ text: string; count: number }[]> {
   const me = env("META_IG_USER_ID");
