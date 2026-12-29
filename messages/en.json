@@ -430,9 +430,9 @@
     "shop": "Browse the shop"
   },
   "legal": {
-    "updated": "Last updated: 23 October 2026",
+    "updated": "Last updated: 29 December 2026",
     "privacyTitle": "Privacy Policy",
-    "privacyLead": "This policy explains how HATTAH handles your data when you browse the site or order through WhatsApp.",
+    "privacyLead": "This policy explains how HATTAH handles your data when you browse the site, order through WhatsApp or message us on Instagram.",
     "privacySections": [
       {
         "h": "Who we are",
@@ -455,6 +455,10 @@
         "p": "We use an internal automated tool to publish our own product photos and offers to the HATTAH Facebook Page and the store's Instagram account only. The tool posts our content; it does not access visitors' accounts or personal data and does not collect any data about our followers."
       },
       {
+        "h": "Automated assistant for Instagram messages",
+        "p": "When you message the HATTAH account on Instagram, an automated assistant may reply; it introduces itself in its first reply. Its replies are generated using OpenAI: we send OpenAI the text of the recent messages in the conversation to generate the reply, and we do not send your account name or ID. The assistant cannot see images or hear audio. In our database (Supabase) we store your Instagram account name and ID and the text of the messages the assistant handles, and the store team can read them to follow up on your request. This copy is deleted automatically after 30 days; the original conversation remains on Instagram under its own policy. Please do not send card details or sensitive information in messages. You can contact us on WhatsApp instead."
+      },
+      {
         "h": "Retention and your rights",
         "p": "We keep order data for as long as needed to fulfil orders and meet legal obligations. You may ask to access, correct or delete your data at any time — see the data deletion page."
       },
@@ -471,9 +475,9 @@
       "We will confirm receipt, delete the data we hold about you and tell you when it is done, within 30 days at most.",
       "You can also send the same request on WhatsApp at +90 552 998 71 12."
     ],
-    "deletionNote": "The site has no user accounts, so the data we hold is only the order details you sent us on WhatsApp. Some records may be kept where the law requires it.",
+    "deletionNote": "The site has no user accounts, so the data we hold is the order details you sent us on WhatsApp and a copy of Instagram conversations with the automated assistant, which is deleted automatically after 30 days (to have it deleted sooner, include your Instagram account name). Some records may be kept where the law requires it.",
     "seoPrivacyTitle": "Privacy Policy | HATTAH",
-    "seoPrivacyDescription": "HATTAH privacy policy: how we handle WhatsApp order data and publish content to Facebook and Instagram.",
+    "seoPrivacyDescription": "HATTAH privacy policy: how we handle WhatsApp order data and Instagram messages, and publish content to Facebook and Instagram.",
     "seoDeletionTitle": "Data Deletion Request | HATTAH",
     "seoDeletionDescription": "How to request deletion of your data from HATTAH: email hattah.store.co@gmail.com or message us on WhatsApp.",
     "privacy": "Privacy",

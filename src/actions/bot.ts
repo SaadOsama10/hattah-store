@@ -29,7 +29,7 @@ export async function getBotDashboard(): Promise<BotDashboard> {
   const db = getServiceSupabaseClient();
   const [settings, conversations, usage, products] = await Promise.all([
     loadSettings(),
-    db.from("bot_conversations").select("*").order("updated_at", { ascending: false }).limit(100),
+    db.from("bot_conversations").select("*").order("complaint_at", { ascending: false, nullsFirst: false }).order("updated_at", { ascending: false }).limit(100),
     db.from("bot_usage").select("*").order("day", { ascending: false }).limit(14),
     db.from("products").select("id, name_ar").order("name_ar"),
   ]);
@@ -98,8 +98,14 @@ export async function setConversationStatus(igsid: string, status: "active" | "s
   await assertAdminSession();
   const { error } = await getServiceSupabaseClient()
     .from("bot_conversations")
-    .update({ status, ...(status === "active" ? { paused_until: null, handoff_reason: null, handoff_at: null, unknown_streak: 0 } : {}), updated_at: new Date().toISOString() })
+    .update({ status, ...(status === "active" ? { paused_until: null, unknown_streak: 0 } : {}), updated_at: new Date().toISOString() })
     .eq("igsid", igsid);
+  check(error);
+}
+
+export async function clearComplaint(igsid: string): Promise<void> {
+  await assertAdminSession();
+  const { error } = await getServiceSupabaseClient().from("bot_conversations").update({ complaint_at: null, complaint_reason: null }).eq("igsid", igsid);
   check(error);
 }
 

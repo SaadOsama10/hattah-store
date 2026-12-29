@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/Button";
 import { Toggle } from "@/components/ui/Toggle";
 import { cn } from "@/lib/cn";
 import {
-  clearBotError, getBotMessages, saveBotSettings, setBotEnabled, setConversationStatus, setOfferEnabled, suggestAutoReplies, tryBotReply,
+  clearBotError, clearComplaint, getBotMessages, saveBotSettings, setBotEnabled, setConversationStatus, setOfferEnabled, suggestAutoReplies, tryBotReply,
   type BotDashboard, type BotSettingsInput,
 } from "@/actions/bot";
 import type { BotConversation, BotMessage, BotTurn } from "@/lib/bot/types";
@@ -24,11 +24,12 @@ const when = (s: string | null) =>
 const SOURCE: Record<BotMessage["source"], string> = { customer: "الزبون", bot: "البوت", auto: "رد إنستغرام التلقائي", manual: "ردك اليدوي" };
 
 function stateOf(c: BotConversation): { text: string; tone: string; silent: boolean } {
-  if (c.status === "handoff") return { text: `تحوّل عالواتساب${c.handoff_reason ? `: ${c.handoff_reason}` : ""}`, tone: "text-terracotta", silent: true };
   if (c.status === "stopped") return { text: "البوت متوقف هنا", tone: "text-terracotta-deep", silent: true };
   if (c.paused_until && new Date(c.paused_until) > new Date()) return { text: `رديت بإيدك، ساكت لحد ${when(c.paused_until)}`, tone: "text-amber-600", silent: true };
-  return { text: "البوت بيرد", tone: "text-forest", silent: false };
+  return { text: `البوت بيرد${c.handoff_at ? ` · أخذ رقم الواتساب${c.handoff_reason ? ` (${c.handoff_reason})` : ""}` : ""}`, tone: "text-forest", silent: false };
 }
+
+const nameOf = (c: BotConversation) => (c.username ? `@${c.username}` : `…${c.igsid.slice(-6)}`);
 
 export function BotManager({ data }: { data: BotDashboard }) {
   const { settings: s, today } = data;
@@ -48,6 +49,7 @@ export function BotManager({ data }: { data: BotDashboard }) {
     });
 
   const spent = Number(data.usage.find((u) => u.day === today)?.cost_usd ?? 0);
+  const complaints = data.conversations.filter((c) => c.complaint_at);
   const overBudget = spent >= Number(s.daily_budget_usd);
 
   function toggleBot() {
@@ -63,6 +65,11 @@ export function BotManager({ data }: { data: BotDashboard }) {
     <div dir="rtl" className="mx-auto max-w-4xl space-y-6">
       <h1 className="font-playfair text-3xl text-cream">بوت رسائل إنستغرام</h1>
 
+      {complaints.length > 0 && (
+        <Alert title={complaints.length === 1 ? "شكوى بدها متابعتك" : `${complaints.length} شكاوى بدها متابعتك`}>
+          {complaints.map((c) => `${nameOf(c)} (${when(c.complaint_at)})`).join("، ")}. بتلاقيها أول قائمة المحادثات تحت.
+        </Alert>
+      )}
       {overBudget && (
         <Alert title="البوت واقف: وصل الحد اليومي لمصروف OpenAI">
           صرف اليوم {usd(spent)} من {usd(s.daily_budget_usd)}. بيرجع لحاله بكرا، أو ارفع الحد من الإعدادات تحت.
@@ -139,8 +146,8 @@ function Conversations({ rows, run, pending }: { rows: BotConversation[]; run: R
   const [open, setOpen] = useState<string | null>(null);
   const [messages, setMessages] = useState<BotMessage[] | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const handoffs = rows.filter((r) => r.status === "handoff").length;
-  const shown = onlyHandoff ? rows.filter((r) => r.status === "handoff") : rows;
+  const handoffs = rows.filter((r) => r.handoff_at).length;
+  const shown = onlyHandoff ? rows.filter((r) => r.handoff_at) : rows;
 
   async function show(igsid: string) {
     if (open === igsid) return setOpen(null);
@@ -168,10 +175,16 @@ function Conversations({ rows, run, pending }: { rows: BotConversation[]; run: R
         {shown.map((c) => {
           const state = stateOf(c);
           return (
-            <li key={c.igsid} className="py-3">
+            <li key={c.igsid} className={cn("py-3", c.complaint_at && "my-2 rounded-xl border-2 border-terracotta-deep bg-terracotta-deep/10 px-3")}>
+              {c.complaint_at && (
+                <div className="mb-2 flex flex-wrap items-center justify-between gap-2 font-inter text-sm font-bold text-terracotta-deep">
+                  <span className="flex items-center gap-2"><AlertTriangle size={16} /> شكوى{c.complaint_reason ? `: ${c.complaint_reason}` : ""} · {when(c.complaint_at)}</span>
+                  <button type="button" disabled={pending} onClick={() => run(() => clearComplaint(c.igsid))} className="text-xs underline disabled:opacity-50">تم، تابعتها</button>
+                </div>
+              )}
               <div className="flex flex-wrap items-center gap-3">
                 <button type="button" onClick={() => show(c.igsid)} aria-expanded={open === c.igsid} className="min-w-0 flex-1 text-start">
-                  <span dir="ltr" className="block truncate text-right font-inter text-sm font-semibold text-cream">{c.username ? `@${c.username}` : `…${c.igsid.slice(-6)}`}</span>
+                  <span dir="ltr" className="block truncate text-right font-inter text-sm font-semibold text-cream">{nameOf(c)}</span>
                   <span className={cn("block font-inter text-xs", state.tone)}>{state.text}</span>
                 </button>
                 <span className={hint}>{when(c.last_inbound_at)}</span>
@@ -225,7 +238,7 @@ function TryBox() {
     start(async () => {
       const r = await tryBotReply(next.map(({ source, kind, text: t, context }) => ({ source, kind, text: t, context })));
       if (!r.ok) return setError(r.error);
-      const label = { reply: "رد", handoff: "تحويل عالواتساب، وبيسكت بعدها", skip: "ما بيرد" }[r.reply.action];
+      const label = { reply: "رد", handoff: "توجيه عالواتساب", complaint: "شكوى، بيطلعلك تنبيه", skip: "ما بيرد" }[r.reply.action];
       setTurns([...next, { source: "bot", kind: "text", text: r.reply.text || "—", context: null, note: `${label} · ${r.reply.reason} · $${r.reply.costUsd.toFixed(5)}` }]);
     });
   }

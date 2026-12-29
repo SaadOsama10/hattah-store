@@ -1,7 +1,7 @@
 import "server-only";
 import { getServiceSupabaseClient } from "@/lib/supabase/service";
 import { sendInstagramText, senderUsername } from "@/lib/bot/meta";
-import { outageText, think } from "@/lib/bot/brain";
+import { outageText, think, whatsappLine } from "@/lib/bot/brain";
 import { istanbulDay, type BotConversation, type BotMessage, type BotSettings } from "@/lib/bot/types";
 
 const HOUR = 3600e3;
@@ -185,7 +185,9 @@ async function answer(igsid: string) {
   if (pending.every((m) => m.kind === "attachment")) {
     reply = {
       action: "handoff" as const, knew: true, reason: "صورة أو صوت",
-      text: `${conversation.greeted ? "" : "معك المساعد الآلي لحَطّة 🤍\n"}ما بقدر أشوف الصور أو أسمع الصوت، ابعتها عالواتساب وبنساعدك فورًا:\n${settings.whatsapp}\nhttps://wa.me/${settings.whatsapp.replace(/\D/g, "")}`,
+      text: `${conversation.greeted ? "" : "معك المساعد الآلي لحَطّة 🤍\n"}ما بقدر أشوف الصور أو أسمع الصوت، ابعتها عالواتساب${
+        history.some((m) => m.source === "bot" && m.text?.includes("wa.me/")) ? "، أو اكتبلي سؤالك هون." : ` وبنساعدك فورًا:\n${whatsappLine(settings)}`
+      }`,
     };
   } else {
     try {
@@ -204,16 +206,15 @@ async function answer(igsid: string) {
   if (!now || isSilent(now) || !live.enabled) return void (await done());
 
   const streak = reply.knew ? 0 : conversation.unknown_streak + 1;
-  const handoff = reply.action === "handoff" || streak >= 2;
-  let text = reply.text;
-  if (handoff && !text.includes("wa.me/")) text += `\nhttps://wa.me/${settings.whatsapp.replace(/\D/g, "")}`;
+  const sentToWhatsApp = reply.action === "handoff" || reply.action === "complaint" || streak >= 2;
 
   await done(); // before sending: a crash may lose one reply but can never send it twice
-  await send(igsid, text);
+  await send(igsid, reply.text);
   must(
     await db().from("bot_conversations").update({
-      greeted: true, unknown_streak: handoff ? 0 : streak, updated_at: iso(),
-      ...(handoff ? { status: "handoff", handoff_reason: reply.action === "handoff" ? reply.reason.slice(0, 120) : "ما عرف يجاوب مرتين", handoff_at: iso() } : {}),
+      greeted: true, unknown_streak: sentToWhatsApp ? 0 : streak, updated_at: iso(),
+      ...(sentToWhatsApp ? { handoff_reason: streak >= 2 ? "ما عرف يجاوب مرتين" : reply.reason.slice(0, 120), handoff_at: iso() } : {}),
+      ...(reply.action === "complaint" ? { complaint_reason: reply.reason.slice(0, 120), complaint_at: iso() } : {}),
     }).eq("igsid", igsid)
   );
   await db().rpc("bot_add_usage", { p_day: day, p_cost: 0, p_calls: 0, p_replies: 1 });
@@ -225,6 +226,7 @@ async function getConversation(igsid: string): Promise<BotConversation | null> {
   return must(await db().from("bot_conversations").select("*").eq("igsid", igsid).maybeSingle()) as BotConversation | null;
 }
 
+// Only the stop button or the owner's own reply (24 h) silences a conversation.
 const isSilent = (c: BotConversation) => c.status !== "active" || (!!c.paused_until && Date.parse(c.paused_until) > Date.now());
 
 /** One reply at a time per conversation; the lock expires by itself if the function dies. */

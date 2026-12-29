@@ -19,7 +19,7 @@ export interface BotSettings {
   last_error_at: string | null;
 }
 
-export type BotStatus = "active" | "handoff" | "stopped";
+export type BotStatus = "active" | "stopped";
 export type BotSource = "customer" | "bot" | "auto" | "manual";
 
 export interface BotConversation {
@@ -27,7 +27,9 @@ export interface BotConversation {
   username: string | null;
   status: BotStatus;
   handoff_reason: string | null;
-  handoff_at: string | null;
+  handoff_at: string | null; // last time the customer was sent to WhatsApp; does not silence the bot
+  complaint_at: string | null; // open alert, until the owner clears it
+  complaint_reason: string | null;
   paused_until: string | null;
   greeted: boolean;
   unknown_streak: number;

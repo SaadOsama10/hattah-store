@@ -25,6 +25,10 @@ export function collectNumbers(value: unknown, into: Set<number>) {
   else if (value && typeof value === "object") Object.values(value).forEach((v) => collectNumbers(v, into));
 }
 
+// Promises of a refund, an exchange or compensation, in the three languages.
+const PROMISE_RE =
+  /(?:رح|راح|ح)\s*(?:نرجع|ترجع|يرجع|نبدل|نعوض)|(?:ب|م)?نرج[ّ]?عل[كه]|(?:ب|م)نبد[ّ]?ل|(?:ب|م)?نعو[ّ]?ض|تعويض|\brefund|\bcompensat|\breplacement|we(?:'ll| will) replace|para(?:nızı)? iade|iade ede(?:ce|ri)|iadenizi|telafi|değiştirece|değiştiriri/i;
+
 export interface Allowed {
   numbers: Set<number>; // prices from the tools
   urls: Set<string>;
@@ -38,6 +42,7 @@ export function violation(reply: string, allowed: Allowed, budgetBytes: number):
   const plain = digits(reply.replace(URL_RE, " ")).replace(/\+?\d[\d ]{9,}/g, " ");
   const stray = (plain.match(/\d+/g) ?? []).find((n) => Number(n) >= 50 && !allowed.numbers.has(Number(n)) && !digits(allowed.source).includes(n));
   if (stray) return `الرقم ${stray} غير موجود في نتائج الأدوات أو معلومات المتجر.`;
+  if (PROMISE_RE.test(reply)) return "ممنوع توعد باسترجاع أو تبديل أو تعويض، ولا تذكره كأنه رح يصير. اعتذر واحكي إن الفريق بيتابع معه عالواتساب.";
   if (/\d+\s*[%٪]|[%٪]\s*\d+|yüzde\s*\d+/i.test(digits(reply))) return "ممنوع ذكر أي نسبة خصم.";
   if (/مجان|ببلاش|\bfree (?:shipping|delivery|of charge)|\bfor free\b|ücretsiz|bedava/i.test(reply)) return "ممنوع ذكر كلمة مجاني أو ما يشبهها بأي لغة.";
   for (const u of reply.match(URL_RE) ?? []) {

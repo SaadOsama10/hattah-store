@@ -430,9 +430,9 @@
     "shop": "Mağazaya göz at"
   },
   "legal": {
-    "updated": "Son güncelleme: 23 Ekim 2026",
+    "updated": "Son güncelleme: 29 Aralık 2026",
     "privacyTitle": "Gizlilik Politikası",
-    "privacyLead": "Bu politika, siteyi gezdiğinizde veya WhatsApp üzerinden sipariş verdiğinizde HATTAH'ın verilerinizi nasıl işlediğini açıklar.",
+    "privacyLead": "Bu politika, siteyi gezdiğinizde, WhatsApp üzerinden sipariş verdiğinizde veya bize Instagram'dan yazdığınızda HATTAH'ın verilerinizi nasıl işlediğini açıklar.",
     "privacySections": [
       {
         "h": "Biz kimiz",
@@ -455,6 +455,10 @@
         "p": "Yalnızca kendi ürün fotoğraflarımızı ve tekliflerimizi HATTAH Facebook Sayfası ve mağazanın Instagram hesabında yayımlamak için dahili otomatik bir araç kullanıyoruz. Araç kendi içeriğimizi paylaşır; ziyaretçilerin hesaplarına veya kişisel verilerine erişmez ve takipçilerimiz hakkında veri toplamaz."
       },
       {
+        "h": "Instagram mesajları için otomatik asistan",
+        "p": "HATTAH Instagram hesabına mesaj attığınızda size otomatik bir asistan yanıt verebilir; asistan ilk yanıtında kendini tanıtır. Yanıtlar OpenAI aracılığıyla oluşturulur: yanıtı oluşturmak için konuşmadaki son mesajların metnini OpenAI'ye göndeririz; hesap adınızı veya kimliğinizi göndermeyiz. Asistan görselleri göremez, sesli mesajları dinleyemez. Veritabanımızda (Supabase) Instagram hesap adınızı ve kimliğinizi ve asistanın işlediği mesajların metnini saklarız; mağaza ekibi talebinizi takip etmek için bunları okuyabilir. Bu kopya 30 gün sonra otomatik olarak silinir; asıl konuşma, kendi politikası kapsamında Instagram'da kalır. Lütfen mesajlarda kart bilgisi veya hassas bilgi göndermeyin. Dilerseniz bize WhatsApp üzerinden ulaşabilirsiniz."
+      },
+      {
         "h": "Saklama ve haklarınız",
         "p": "Sipariş verilerini siparişleri yerine getirmek ve yasal yükümlülükler için gerektiği süre boyunca saklarız. Verilerinize erişim, düzeltme veya silme talebinde her zaman bulunabilirsiniz; veri silme sayfasına bakın."
       },
@@ -471,9 +475,9 @@
       "Talebi aldığımızı teyit eder, hakkınızdaki verileri siler ve en geç 30 gün içinde sizi bilgilendiririz.",
       "Aynı talebi +90 552 998 71 12 numarasından WhatsApp ile de iletebilirsiniz."
     ],
-    "deletionNote": "Sitede kullanıcı hesabı yoktur; elimizdeki veriler yalnızca WhatsApp'tan gönderdiğiniz sipariş bilgileridir. Bazı kayıtlar yasanın gerektirdiği durumlarda saklanabilir.",
+    "deletionNote": "Sitede kullanıcı hesabı yoktur; elimizdeki veriler WhatsApp'tan gönderdiğiniz sipariş bilgileri ile otomatik asistanla yapılan Instagram konuşmalarının 30 gün sonra otomatik silinen kopyasıdır (daha erken silinmesi için Instagram hesap adınızı belirtin). Bazı kayıtlar yasanın gerektirdiği durumlarda saklanabilir.",
     "seoPrivacyTitle": "Gizlilik Politikası | HATTAH",
-    "seoPrivacyDescription": "HATTAH gizlilik politikası: WhatsApp sipariş verilerini nasıl işlediğimiz ve Facebook ile Instagram'da içerik yayımlama.",
+    "seoPrivacyDescription": "HATTAH gizlilik politikası: WhatsApp sipariş verilerini ve Instagram mesajlarını nasıl işlediğimiz ve Facebook ile Instagram'da içerik yayımlama.",
     "seoDeletionTitle": "Veri Silme Talebi | HATTAH",
     "seoDeletionDescription": "HATTAH'tan verilerinizin silinmesini nasıl talep edersiniz: hattah.store.co@gmail.com adresine e-posta veya WhatsApp.",
     "privacy": "Gizlilik",
