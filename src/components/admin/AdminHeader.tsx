@@ -2,7 +2,7 @@
 
 import { useTransition } from "react";
 import { useTranslations } from "next-intl";
-import { LogOut, ExternalLink, LayoutGrid, Tag, ClipboardList, Share2, Search, Receipt, Wallet } from "lucide-react";
+import { LogOut, ExternalLink, LayoutGrid, Tag, ClipboardList, Share2, Search, Receipt, Wallet, Bot } from "lucide-react";
 import { Link, usePathname, useRouter } from "@/i18n/navigation";
 import { Logo } from "@/components/ui/Logo";
 import { ThemeToggle } from "@/components/ui/ThemeToggle";
@@ -17,6 +17,7 @@ const NAV_ITEMS = [
   { href: "/admin/sales" as const, key: "sales", icon: Receipt },
   { href: "/admin/debts" as const, key: "debts", icon: Wallet },
   { href: "/admin/social" as const, key: "social", icon: Share2 },
+  { href: "/admin/bot" as const, key: "bot", icon: Bot },
   { href: "/admin/seo" as const, key: "seo", icon: Search },
 ];
 

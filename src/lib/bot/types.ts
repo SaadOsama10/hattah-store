@@ -1,0 +1,61 @@
+export interface BotSettings {
+  enabled: boolean;
+  test_mode: boolean;
+  test_usernames: string[];
+  delivery_info: string;
+  payment_info: string;
+  extra_info: string;
+  whatsapp: string;
+  offer_enabled: boolean;
+  offer_name: string;
+  offer_price: number;
+  offer_details: string;
+  offer_product_ids: string[];
+  auto_reply_texts: string[];
+  daily_reply_limit: number;
+  daily_budget_usd: number;
+  budget_hit_on: string | null;
+  last_error: string | null;
+  last_error_at: string | null;
+}
+
+export type BotStatus = "active" | "handoff" | "stopped";
+export type BotSource = "customer" | "bot" | "auto" | "manual";
+
+export interface BotConversation {
+  igsid: string;
+  username: string | null;
+  status: BotStatus;
+  handoff_reason: string | null;
+  handoff_at: string | null;
+  paused_until: string | null;
+  greeted: boolean;
+  unknown_streak: number;
+  failure_notified_at: string | null;
+  last_inbound_at: string | null;
+  updated_at: string;
+}
+
+export interface BotMessage {
+  id: number;
+  igsid: string;
+  mid: string | null;
+  source: BotSource;
+  kind: "text" | "postback" | "attachment";
+  text: string | null;
+  context: string | null;
+  handled: boolean;
+  sent_at: string;
+}
+
+export interface BotUsage {
+  day: string;
+  cost_usd: number;
+  calls: number;
+  replies: number;
+}
+
+/** One line of the conversation as the model sees it. */
+export type BotTurn = Pick<BotMessage, "source" | "kind" | "text" | "context">;
+
+export const istanbulDay = (d = new Date()) => new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Istanbul" }).format(d);

@@ -1,0 +1,129 @@
+"use server";
+
+import { assertAdminSession } from "@/lib/admin-auth";
+import { getServiceSupabaseClient } from "@/lib/supabase/service";
+import { think } from "@/lib/bot/brain";
+import { loadSettings } from "@/lib/bot/engine";
+import { repeatedOutgoingTexts } from "@/lib/bot/meta";
+import { istanbulDay, type BotConversation, type BotMessage, type BotSettings, type BotTurn, type BotUsage } from "@/lib/bot/types";
+
+function check(error: { message: string } | null) {
+  if (error) throw new Error(error.message);
+}
+
+async function patchSettings(patch: Partial<BotSettings>) {
+  const { error } = await getServiceSupabaseClient().from("bot_settings").update({ ...patch, updated_at: new Date().toISOString() }).eq("id", 1);
+  check(error);
+}
+
+export interface BotDashboard {
+  settings: BotSettings;
+  conversations: BotConversation[];
+  usage: BotUsage[];
+  today: string;
+  products: { id: string; name_ar: string }[];
+}
+
+export async function getBotDashboard(): Promise<BotDashboard> {
+  await assertAdminSession();
+  const db = getServiceSupabaseClient();
+  const [settings, conversations, usage, products] = await Promise.all([
+    loadSettings(),
+    db.from("bot_conversations").select("*").order("updated_at", { ascending: false }).limit(100),
+    db.from("bot_usage").select("*").order("day", { ascending: false }).limit(14),
+    db.from("products").select("id, name_ar").order("name_ar"),
+  ]);
+  check(conversations.error);
+  check(usage.error);
+  check(products.error);
+  return {
+    settings,
+    conversations: (conversations.data ?? []) as BotConversation[],
+    usage: (usage.data ?? []) as BotUsage[],
+    today: istanbulDay(),
+    products: products.data ?? [],
+  };
+}
+
+export async function getBotMessages(igsid: string): Promise<BotMessage[]> {
+  await assertAdminSession();
+  const { data, error } = await getServiceSupabaseClient().from("bot_messages").select("*").eq("igsid", igsid).order("sent_at", { ascending: false }).limit(60);
+  check(error);
+  return ((data ?? []) as BotMessage[]).reverse();
+}
+
+export async function setBotEnabled(enabled: boolean): Promise<void> {
+  await assertAdminSession();
+  await patchSettings({ enabled });
+}
+
+export async function setOfferEnabled(offer_enabled: boolean): Promise<void> {
+  await assertAdminSession();
+  await patchSettings({ offer_enabled });
+}
+
+export type BotSettingsInput = Pick<
+  BotSettings,
+  | "test_mode" | "test_usernames" | "delivery_info" | "payment_info" | "extra_info" | "whatsapp" | "offer_name" | "offer_price"
+  | "offer_details" | "offer_product_ids" | "auto_reply_texts" | "daily_reply_limit" | "daily_budget_usd"
+>;
+
+export async function saveBotSettings(input: BotSettingsInput): Promise<void> {
+  await assertAdminSession();
+  const whatsapp = input.whatsapp.trim();
+  if (whatsapp.replace(/\D/g, "").length < 10) throw new Error("رقم الواتساب غير صالح");
+  if (!(input.offer_price > 0)) throw new Error("سعر العرض غير صالح");
+  if (!input.offer_name.trim()) throw new Error("اسم العرض مطلوب");
+  if (!(input.daily_budget_usd >= 0)) throw new Error("الحد اليومي غير صالح");
+  if (!Number.isInteger(input.daily_reply_limit) || input.daily_reply_limit < 1 || input.daily_reply_limit > 100) throw new Error("حد الردود بين 1 و100");
+  await patchSettings({
+    test_mode: input.test_mode,
+    test_usernames: [...new Set(input.test_usernames.map((u) => u.trim().replace(/^@/, "").toLowerCase()).filter(Boolean))],
+    delivery_info: input.delivery_info.trim(),
+    payment_info: input.payment_info.trim(),
+    extra_info: input.extra_info.trim(),
+    whatsapp,
+    offer_name: input.offer_name.trim(),
+    offer_price: input.offer_price,
+    offer_details: input.offer_details.trim(),
+    offer_product_ids: input.offer_product_ids,
+    auto_reply_texts: input.auto_reply_texts.map((t) => t.trim()).filter(Boolean),
+    daily_reply_limit: input.daily_reply_limit,
+    daily_budget_usd: input.daily_budget_usd,
+  });
+}
+
+/** "active" also clears a manual pause, so the bot answers this customer's next message. */
+export async function setConversationStatus(igsid: string, status: "active" | "stopped"): Promise<void> {
+  await assertAdminSession();
+  const { error } = await getServiceSupabaseClient()
+    .from("bot_conversations")
+    .update({ status, ...(status === "active" ? { paused_until: null, handoff_reason: null, handoff_at: null, unknown_streak: 0 } : {}), updated_at: new Date().toISOString() })
+    .eq("igsid", igsid);
+  check(error);
+}
+
+export async function clearBotError(): Promise<void> {
+  await assertAdminSession();
+  await patchSettings({ last_error: null, last_error_at: null });
+}
+
+/** The bot's real reply to a typed message. Nothing is sent to Instagram or saved, but the OpenAI cost counts. */
+export async function tryBotReply(turns: BotTurn[]) {
+  await assertAdminSession();
+  try {
+    const clean = turns.slice(-12).map((t) => ({ source: t.source, kind: "text" as const, text: (t.text ?? "").slice(0, 1000), context: null }));
+    return { ok: true as const, reply: await think(clean, await loadSettings(), clean.some((t) => t.source === "bot")) };
+  } catch (e) {
+    return { ok: false as const, error: (e as Error).message };
+  }
+}
+
+export async function suggestAutoReplies() {
+  await assertAdminSession();
+  try {
+    return { ok: true as const, texts: await repeatedOutgoingTexts() };
+  } catch (e) {
+    return { ok: false as const, error: (e as Error).message };
+  }
+}
