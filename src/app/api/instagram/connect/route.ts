@@ -1,5 +1,5 @@
 import { isAdminAuthenticated } from "@/lib/admin-auth";
-import { connectionStatus, connectWebhook, liveStoryIds, quotedMessage, repliedStoryId } from "@/lib/bot/meta";
+import { connectionStatus, connectWebhook, liveStoryIds, messageFields, quotedMessage, repliedStoryId } from "@/lib/bot/meta";
 import { getServiceSupabaseClient } from "@/lib/supabase/service";
 import { seePhotos } from "@/lib/bot/customer-media";
 import { loadSettings } from "@/lib/bot/engine";
@@ -28,7 +28,7 @@ async function lastPhoto() {
   const image = await download(message?.image);
   const seen = await seePhotos([image], null, await loadSettings());
   const { data: products } = await db.from("products").select("name_ar").in("id", seen.product_ids ?? []);
-  return { found: !!message, attachments: message?.shape, host: message?.image ? new URL(message.image).hostname : null, downloaded: !!image, result: seen.media_key, products: products?.map((p) => p.name_ar) };
+  return { found: !!message, ...(message || !data?.mid ? {} : { fields: await messageFields(data.mid) }), attachments: message?.shape, host: message?.image ? new URL(message.image).hostname : null, downloaded: !!image, result: seen.media_key, products: products?.map((p) => p.name_ar) };
 }
 
 /** Are the stories live now linked to products, and do the ids customers' replies carry match ours? Counts and ids only. */

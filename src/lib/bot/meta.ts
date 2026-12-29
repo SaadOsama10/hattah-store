@@ -103,6 +103,16 @@ export async function quotedMessage(mid: string): Promise<{ text?: string; image
   }
 }
 
+/** Why a message cannot be read back: Meta's answer for each field on its own (field names and errors only). */
+export async function messageFields(mid: string): Promise<Record<string, string>> {
+  const token = await botPageToken();
+  const out: Record<string, string> = {};
+  await Promise.all(["message", "from", "attachments", "shares", "story", "is_unsupported"].map(async (f) => {
+    out[f] = await graph("GET", mid, { fields: f }, token).then((r) => (r[f] === undefined ? "absent" : "ok"), (e) => (e as Error).message);
+  }));
+  return out;
+}
+
 /** Ids of the stories live on the account now, and of the stories customers replied to: ids only, no texts. */
 export async function liveStoryIds(): Promise<string[]> {
   const r = await graph<{ data?: { id: string }[] }>("GET", `${env("META_IG_USER_ID")}/stories`, { fields: "id" }, await botPageToken());
