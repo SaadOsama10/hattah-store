@@ -24,8 +24,8 @@ export function POST(request: Request) {
   if (action === "poll") return run(pollProbe);
   if (action === "webhook") {
     return run(async () => {
-      await connectWebhook(`${SITE_URL}/api/instagram/webhook`);
-      return connectionStatus();
+      const via = await connectWebhook(`${SITE_URL}/api/instagram/webhook`);
+      return { via, ...(await connectionStatus()) };
     });
   }
   return Response.json({ error: "unknown action" }, { status: 400 });

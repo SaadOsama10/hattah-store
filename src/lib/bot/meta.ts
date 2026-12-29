@@ -66,20 +66,35 @@ export async function sendInstagramText(recipientId: string, text: string): Prom
   return r.message_id ?? null;
 }
 
-/** Points the app's Instagram webhook at this site and subscribes the Page to it. Safe to repeat. */
+type AppSubscription = { object: string; active?: boolean; fields?: { name: string }[] };
+
+/**
+ * Points the app's Instagram webhook at this site. Safe to repeat.
+ * Instagram only: Messenger messages arrive under the "page" object, which is never subscribed here.
+ */
 export async function connectWebhook(callbackUrl: string) {
   const { app_id: appId } = (
     await graph<{ data: { app_id: string } }>("GET", "debug_token", { input_token: env("IG_BOT_TOKEN") }, env("IG_BOT_TOKEN"))
   ).data;
+  const appToken = `${appId}|${env("META_APP_SECRET")}`;
   await graph(
     "POST",
     `${appId}/subscriptions`,
     { object: "instagram", callback_url: callbackUrl, verify_token: verifyToken(), fields: "messages,messaging_postbacks" },
-    `${appId}|${env("META_APP_SECRET")}`
+    appToken
   );
-  const token = await botPageToken();
-  // Page subscriptions are per app: this does not affect Business Suite or its automatic replies.
-  await graph("POST", `${env("META_PAGE_ID")}/subscribed_apps`, { subscribed_fields: "messages,messaging_postbacks" }, token);
+  const subs = await graph<{ data?: AppSubscription[] }>("GET", `${appId}/subscriptions`, {}, appToken);
+  if (subs.data?.some((s) => s.object === "page")) throw new Error("التطبيق مشترك بأحداث الصفحة (ماسنجر)، أوقفت الربط");
+
+  try {
+    await graph("POST", `${env("META_IG_USER_ID")}/subscribed_apps`, { subscribed_fields: "messages,messaging_postbacks" }, env("IG_BOT_TOKEN"));
+    return "instagram";
+  } catch (e) {
+    // Facebook Login setups subscribe through the linked Page; a non-messaging field keeps Messenger out.
+    console.warn("[ig-connect] instagram edge:", (e as Error).message);
+    await graph("POST", `${env("META_PAGE_ID")}/subscribed_apps`, { subscribed_fields: "name" }, await botPageToken());
+    return `page (instagram edge: ${(e as Error).message})`;
+  }
 }
 
 /** Token scopes and subscription state; never returns a token value. */
@@ -88,7 +103,13 @@ export async function connectionStatus() {
   const { data } = await graph<{ data: { app_id: string; is_valid: boolean; expires_at?: number; scopes?: string[] } }>(
     "GET", "debug_token", { input_token: token }, token
   );
-  const app = await graph("GET", `${data.app_id}/subscriptions`, {}, `${data.app_id}|${env("META_APP_SECRET")}`);
-  const page = await graph("GET", `${env("META_PAGE_ID")}/subscribed_apps`, {}, await botPageToken());
-  return { valid: data.is_valid, expiresAt: data.expires_at ?? 0, scopes: data.scopes ?? [], app, page };
+  const app = await graph<{ data?: AppSubscription[] }>("GET", `${data.app_id}/subscriptions`, {}, `${data.app_id}|${env("META_APP_SECRET")}`);
+  const page = await graph<{ data?: { id: string; name?: string; subscribed_fields?: string[] }[] }>("GET", `${env("META_PAGE_ID")}/subscribed_apps`, {}, await botPageToken());
+  return {
+    valid: data.is_valid,
+    neverExpires: data.expires_at === 0,
+    scopes: data.scopes ?? [],
+    app: (app.data ?? []).map((x) => ({ object: x.object, active: x.active, fields: x.fields?.map((f) => f.name) })),
+    page: (page.data ?? []).map((x) => ({ app: x.name, fields: x.subscribed_fields })),
+  };
 }
