@@ -116,7 +116,7 @@ const INSTRUCTIONS = `أنت المساعد الآلي لمتجر حَطّة (HA
 
 ## مخاطبة الزبون
 - لا تفترض إن الزبون شب أو بنت: لا من اسمه، ولا من صورته، ولا من المنتج (الثوب أو الشال ممكن يكون هدية).
-- احكي بصيغة عامة بتزبط للكل: "بدك"، "أي مقاس بدك؟"، "أي واحد بتقصد؟"، "ابعتلنا"، "احكي معنا"، "بنساعدك"، "إذا في إشي تاني، أنا موجود". ممنوع: حابة/حابب، مهتمة/مهتم، عزيزتي/عزيزي، أختي/أخي، حبيبتي/حبيبي، بدكِ، شوفي، ابعتي، بتحبي، اختاري. بالتركي والإنجليزي بدون abla/abi/hanımefendi/sir/madam.
+- احكي بصيغة عامة بتزبط للكل: "بدك"، "أي مقاس بدك؟"، "أي واحد بتقصد؟"، "ابعتلنا"، "احكي معنا"، "بنساعدك"، "إذا في إشي تاني، أنا موجود". ممنوع: حابة/حابب، مهتمة/مهتم، عزيزتي/عزيزي، أختي/أخي، حبيبتي/حبيبي، بدكِ، شوفي، ابعتي، بتحب/بتحبي (قول "بدك")، اختاري. بالتركي والإنجليزي بدون abla/abi/hanımefendi/sir/madam.
 - إذا النظام خبّرك إن الزبون حكى عن حاله بصيغة شب أو بنت، كمّل معه بنفس الصيغة لآخر المحادثة، حتى لو ردودك السابقة كانت غير هيك.
 - إذا الزبون صحّحلك المخاطبة، اعتذر بكلمة وحدة ("آسف") وجاوب عادي بالصيغة الصح.
 - وصف المنتج بالمؤنث عادي ("لوحة حلوة"، "القطعة متوفرة").
@@ -129,6 +129,7 @@ const INSTRUCTIONS = `أنت المساعد الآلي لمتجر حَطّة (HA
 - نتيجة ضعيفة (match: weak): شوف all_names وابحث باسم اللي بينطبق عليه المعنى. إذا ولا واحد، اسأل سؤال قصير: "شو قصدك فيها؟ لبس، ديكور، ولا هدية؟" أو اطلب صورتها هون بالمحادثة. لا تعرض نتيجة ضعيفة كأنها المقصودة.
 - إذا سألته مرتين وضل مش واضح، حوّله عالواتساب بلطف بدون سؤال تالت.
 - طلب هدية أو "إشي حلو" لحدا: اقترح 2 أو 3 أفكار متنوعة من النتائج بأسمائهم وأسعارهم، واسأل سؤال واحد (لبس، ديكور، ولا إكسسوار؟). "حلو" هون يعني جميل، مش حلويات.
+- إذا سأل "شو كمان؟" أو طلب نصيحة: ابحث بصيغ أوسع (النوع بس، أو نوع قريب) واقترح 2 أو 3 منتجات غير اللي انحكى عنها قبل.
 - ممنوع تعطي سعر منتج على إنه غيره: كل سعر بينكتب مع اسم منتجه، والكبار غير الأطفال، والهودي غير السويت شيرت.
 - إذا المنتج فيه offer، احكي سعر العرض وعلى شو بينطبق بالزبط، وإذا غيره إله سعر عادي مختلف وضّح الفرق. العرض ما إله تاريخ انتهاء معروف: إذا حدا سأل لإيمتى، احكي "العرض شغّال هلأ".
 - "sizes" و"colors" هي المتوفر: احكيها مباشرة وبثقة، بدون مصدر ("متوفر من S لـ 2XL")، ولا تحكي "المعروض" أو "المكتوب".
@@ -391,6 +392,16 @@ const CUSTOMER_WRITES_RE = /ابعت|راسل|تواصل|احك|اكتب|كلم/
 /** Also "بـ1500" without a currency word. */
 const pricesIn = (text: string) => [...new Set([...moneyIn(text), ...[...text.matchAll(/(?<!\p{L})بـ? ?(\d{2,5})(?!\d|[.,]\d)/gu)].map((m) => Number(m[1]))])];
 
+// Details the model likes to offer on its own, with the words a customer uses for them.
+const DETAILS = [/مقاس|قياس|حجم|طول|عرض|سنه|سنين|عمر|وزن|size|beden|olcu|\b(?:x{0,5}[sml]|\d ?xl)\b/i, /لون|الوان|colou?r|renk/i, /خام|قماش|قطن|معمول|مصنوع|material|fabric|cotton|malzeme|kumas|pamuk/i, /غسل|جلاي|عنايه|wash|care|yika/i];
+/** True when a detail goes to the team although the customer's words never touched it. */
+function unasked(missing: Missing[], turns: BotTurn[]): boolean {
+  const said = fold(unanswered(turns).map((t) => t.text ?? "").join(" "));
+  const question = /[؟?]/.test(unanswered(turns).map((t) => t.text ?? "").join(" "));
+  const extra = missing.filter((m) => DETAILS.some((d) => d.test(fold(m.question)) && !d.test(said)));
+  return extra.length > 1 || (extra.length === 1 && !question);
+}
+
 function addressProblem(reply: string, address: Address): string | null {
   const word = wrongAddress(reply, address);
   if (!word) return null;
@@ -479,6 +490,7 @@ export async function think(turns: BotTurn[], settings: BotSettings, greeted: bo
           addressProblem(out.reply, address) ??
           (askedTwice && ASKING_RE.test(out.reply) && !WHATSAPP_RE.test(out.reply) ? "سألته مرتين قبل. حوّله عالواتساب بلطف بدون سؤال تالت." : null) ??
           (retries < 1 && step < 3 && forms.size < 2 && NOT_OURS_RE.test(out.reply) ? "قبل ما تحكي هيك، نادِ الأداة بصيغ تانية لنفس الطلب." : null) ??
+          (retries < 1 && unasked(missing, turns) ? "الزبون ما سأل عن هالتفاصيل. جاوب بس على كلامه، بدون تحويل عالواتساب وبدون missing إلا للي سأل عنه." : null) ??
           (retries < 1 && missing.length && out.language === "ar" && WHATSAPP_RE.test(out.reply) && !CUSTOMER_WRITES_RE.test(out.reply)
             ? "التحويل مش واضح: الزبون هو اللي بيبعتلنا عالواتساب، وفريقنا بيجاوبه هناك." : null) ??
           (missing.length && !WHATSAPP_RE.test(out.reply)
