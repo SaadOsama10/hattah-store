@@ -200,7 +200,9 @@ export async function think(turns: BotTurn[], settings: BotSettings, greeted: bo
     if (out.action === "skip") return { action: "skip", text: "", reason: out.reason, knew: true, costUsd: cost };
 
     const greeting = greeted ? "" : `${GREETING[out.language]}\n`;
-    const contact = out.action === "handoff" ? `\n${whatsappLine(settings)}` : "";
+    // A reply that points to WhatsApp always carries the number, even when the model leaves it out.
+    const namesWhatsApp = /واتس|whats\s?app/i.test(out.reply) && !out.reply.replace(/\D/g, "").includes(digitsOf(settings.whatsapp));
+    const contact = out.action === "handoff" || namesWhatsApp ? `\n${whatsappLine(settings)}` : "";
     const problem = out.reply.trim() ? violation(out.reply, allowed, MAX_BYTES - byteLength(greeting + contact)) : "الرد فارغ.";
     if (problem && !retried) {
       retried = true;
