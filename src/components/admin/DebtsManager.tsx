@@ -5,7 +5,7 @@ import { Download, Plus, Wallet, X } from "lucide-react";
 import { useRouter } from "@/i18n/navigation";
 import { Button } from "@/components/ui/Button";
 import { createDebt, createPayment } from "@/actions/debts";
-import { printStatement } from "@/lib/debts-print";
+import { entryDetail, printStatement } from "@/lib/debts-print";
 import type { DebtRow } from "@/lib/supabase/types";
 
 const DEFAULT_PERSON = "أم عبود";
@@ -210,7 +210,10 @@ export function DebtsManager({ debts }: { debts: DebtRow[] }) {
                       return (
                         <tr key={row.id}>
                           <td className="px-4 py-2 text-cream"><Ltr>{row.debt_date}</Ltr></td>
-                          <td className="px-4 py-2 text-cream">{pay ? "دفعة تسديد" : "زيادة دين"}</td>
+                          <td className="px-4 py-2 text-cream">
+                            {pay ? "دفعة تسديد" : "زيادة دين"}
+                            {entryDetail(row.notes) && <span className="text-cream-secondary"> — {entryDetail(row.notes)}</span>}
+                          </td>
                           <td className="px-4 py-2 text-terracotta">{pay ? "" : <Ltr>+{num(Number(row.amount))}</Ltr>}</td>
                           <td className="px-4 py-2 text-green-600">{pay ? <Ltr>−{num(Number(row.amount))}</Ltr> : ""}</td>
                           <td className="px-4 py-2 font-semibold text-cream"><Ltr>{num(balance)}</Ltr></td>

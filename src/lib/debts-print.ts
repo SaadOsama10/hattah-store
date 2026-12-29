@@ -7,7 +7,17 @@ export interface PrintStatement {
   totalInc: number;
   totalPay: number;
   balance: number;
-  ledger: { row: { debt_date: string; kind: string; amount: number | string }; balance: number }[];
+  ledger: { row: { debt_date: string; kind: string; amount: number | string; notes?: string | null }; balance: number }[];
+}
+
+/** What an entry was for: the note minus the automatic "زيادة دين +N" / "دفعة تسديد" wording ("" when nothing is left). */
+export function entryDetail(notes: string | null | undefined): string {
+  const note = (notes ?? "").trim();
+  const inc = note.match(/^زيادة دين\s*\+?[\d.,]+\s*(?:\((.*)\))?$/);
+  if (inc) return inc[1]?.trim() ?? "";
+  const pay = note.match(/^دفعة تسديد[^(]*(?:\((.*)\))?$/);
+  if (pay) return /الرصيد|←/.test(pay[1] ?? "") ? "" : (pay[1]?.trim() ?? "");
+  return note;
 }
 
 const num = (n: number) => n.toLocaleString("en-US");
@@ -45,7 +55,9 @@ function section(s: PrintStatement, issued: string, logo: string): string {
     .map(({ row, balance }) => {
       const pay = row.kind === "payment";
       const amount = num(Number(row.amount));
-      return `<tr><td>${ltr(row.debt_date)}</td><td>${pay ? "دفعة تسديد" : "زيادة دين"}</td><td class="inc">${pay ? "" : ltr(`+${amount}`)}</td><td class="dec">${pay ? ltr(`−${amount}`) : ""}</td><td class="bal">${ltr(num(balance))}</td></tr>`;
+      const detail = entryDetail(row.notes);
+      const label = (pay ? "دفعة تسديد" : "زيادة دين") + (detail ? ` — ${esc(detail)}` : "");
+      return `<tr><td>${ltr(row.debt_date)}</td><td>${label}</td><td class="inc">${pay ? "" : ltr(`+${amount}`)}</td><td class="dec">${pay ? ltr(`−${amount}`) : ""}</td><td class="bal">${ltr(num(balance))}</td></tr>`;
     })
     .join("");
   return `<section class="person">
