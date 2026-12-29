@@ -57,7 +57,7 @@ export async function seePhotos(images: (string | null)[], text: string | null, 
 - private: إيصال أو تحويل بنكي، بطاقة، هوية، عنوان، أو محادثة أو أي بيانات شخصية. لا تقرأها ولا تلخصها، واترك باقي الخانات فارغة.
 - product: منتج ظاهر أو مذكور اسمه، ومنها سكرين شوت من بوست أو ستوري أو موقع (اسم الحساب وعدد الإعجابات وأزرار التطبيق مش بيانات شخصية).
 - other: غير هيك.
-إذا product: اقرأ الاسم المكتوب إن وُجد، واختر من القائمة حتى 10 منتجات: اللي اسمه مكتوب أول، وبعده كل منتج ممكن يكون هو الظاهر، ومنها المتشابهة بالاسم. إذا الظاهر مش بالقائمة، اختر أقرب 3 إله بالنوع أو الاستعمال.`,
+إذا product: اقرأ الاسم المكتوب إن وُجد، واختر من القائمة حتى 10 منتجات: اللي اسمه مكتوب أول، وبعده كل منتج ممكن يكون هو الظاهر، ومنها المتشابهة بالاسم. إذا الظاهر مش بالقائمة، اختر دايمًا أقرب 3 إله بالنوع أو الاستعمال أو كهدية بداله.`,
     [{ type: "input_text", text: products.map((p, i) => `${i + 1}. ${p.name_ar}`).join("\n") }, ...pictures, ...said],
     FIRST_LOOK
   );
@@ -79,12 +79,12 @@ export async function seePhotos(images: (string | null)[], text: string | null, 
     `أول ${shown.length === 1 ? "صورة" : `${shown.length} صور`} من زبون، وبعدها صور منتجاتنا مرقمة. قارن الرسمة والنقشة والكتابة والنوع والفئة (كبار أو أطفال).
 - same: متأكد إن المنتج الظاهر هو نفسه واحد من المرقمة، أو اسمه مكتوب بالصورة ومطابق. اكتب رقمه (أو أرقامهم إذا ظاهر أكتر من منتج).
 - unsure: ممكن يكون عنا بس مش متأكد أي واحد. اكتب أقرب 2 أو 3.
-- not_sold: المنتج الظاهر واضح إنه مش من المرقمة. اكتب أقرب 1 أو 2 كبديل من نفس النوع أو الاستعمال، أو ولا إشي.`,
+- not_sold: المنتج الظاهر واضح إنه مش من المرقمة. اكتب دايمًا أقرب 1 أو 2 نقترحهم عليه: نفس النوع أو الاستعمال، وإلا اللي بينفع هدية بداله.`,
     [...pictures, ...(first.name_read ? [{ type: "input_text" as const, text: `الاسم المقروء بالصورة: ${first.name_read.slice(0, 120)}` }] : []), ...said, ...productPhotos(candidates)],
     COMPARE
   );
   const ids = [...new Set(second.numbers.map((n) => candidates[n - 1]?.id).filter(Boolean))];
-  if (second.verdict === "not_sold") return seen("none", text, ids.slice(0, 2), first.description);
+  if (second.verdict === "not_sold") return seen("none", text, (ids.length ? ids : candidates.map((p) => p.id)).slice(0, 2), first.description);
   if (!ids.length) return seen("unsure", text, candidates.slice(0, 3).map((p) => p.id), first.description);
   return second.verdict === "same" ? seen("same", text, ids.slice(0, 6)) : seen("unsure", text, ids.slice(0, 3), first.description);
 }

@@ -91,12 +91,12 @@ export async function mediaDetails(id: string): Promise<{ permalink?: string; ca
 }
 
 /** A message the bot never stored (typed by the owner, or older than the bot). */
-export async function quotedMessage(mid: string): Promise<{ text?: string; image?: string; fromStore: boolean } | null> {
+export async function quotedMessage(mid: string): Promise<{ text?: string; image?: string; fromStore: boolean; shape: string } | null> {
   try {
-    const m = await graph<{ message?: string; from?: { id?: string }; attachments?: { data?: { image_data?: { url?: string } }[] } }>(
+    const m = await graph<{ message?: string; from?: { id?: string }; attachments?: { data?: { mime_type?: string; image_data?: { url?: string } }[] } }>(
       "GET", mid, { fields: "message,from,attachments" }, await botPageToken()
     );
-    return { text: m.message || undefined, image: m.attachments?.data?.[0]?.image_data?.url, fromStore: m.from?.id === env("META_IG_USER_ID") };
+    return { text: m.message || undefined, image: m.attachments?.data?.[0]?.image_data?.url, fromStore: m.from?.id === env("META_IG_USER_ID"), shape: (m.attachments?.data ?? []).map((a) => Object.keys(a).join("+")).join(" | ") }; // shape: field names only, for diagnosis
   } catch (e) {
     console.warn("[ig-bot] quoted message:", (e as Error).message);
     return null;

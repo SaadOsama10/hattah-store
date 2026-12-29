@@ -160,7 +160,7 @@ export async function tryBotReply(turns: BotTurn[]) { // media_key = the post a 
       })
     );
     const last = turns.at(-1);
-    if (last?.media_key && isEmojiOnly(last.text)) return { ok: true as const, reply: { action: "skip" as const, text: "", reason: "تفاعل إيموجي على ستوري", knew: true, costUsd: 0 } };
+    if (last?.media_key && !/^(?:photo|voice)/.test(last.media_key) && isEmojiOnly(last.text)) return { ok: true as const, reply: { action: "skip" as const, text: "", reason: "تفاعل إيموجي على ستوري", knew: true, costUsd: 0 } };
     return { ok: true as const, reply: await think(clean, settings, clean.some((t) => t.source === "bot" && t.text !== "—")) };
   } catch (e) {
     return { ok: false as const, error: (e as Error).message };

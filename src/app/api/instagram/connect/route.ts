@@ -24,10 +24,11 @@ async function run(work: () => Promise<unknown>) {
 async function lastPhoto() {
   const db = getServiceSupabaseClient();
   const { data } = await db.from("bot_messages").select("mid").eq("source", "customer").eq("kind", "attachment").order("id", { ascending: false }).limit(1).maybeSingle();
-  const image = await download(data?.mid ? (await quotedMessage(data.mid))?.image : null);
+  const message = data?.mid ? await quotedMessage(data.mid) : null;
+  const image = await download(message?.image);
   const seen = await seePhotos([image], null, await loadSettings());
   const { data: products } = await db.from("products").select("name_ar").in("id", seen.product_ids ?? []);
-  return { downloaded: !!image, result: seen.media_key, products: products?.map((p) => p.name_ar) };
+  return { found: !!message, attachments: message?.shape, host: message?.image ? new URL(message.image).hostname : null, downloaded: !!image, result: seen.media_key, products: products?.map((p) => p.name_ar) };
 }
 
 /** Are the stories live now linked to products, and do the ids customers' replies carry match ours? Counts and ids only. */
