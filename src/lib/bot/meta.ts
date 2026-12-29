@@ -91,12 +91,17 @@ export async function mediaDetails(id: string): Promise<{ permalink?: string; ca
 }
 
 /** A message the bot never stored (typed by the owner, or older than the bot). */
-export async function quotedMessage(mid: string): Promise<{ text?: string; image?: string; fromStore: boolean; shape: string } | null> {
+export async function quotedMessage(mid: string): Promise<{ text?: string; image?: string; fromStore: boolean } | null> {
   try {
-    const m = await graph<{ message?: string; from?: { id?: string }; attachments?: { data?: { mime_type?: string; image_data?: { url?: string } }[] } }>(
-      "GET", mid, { fields: "message,from,attachments" }, await botPageToken()
-    );
-    return { text: m.message || undefined, image: m.attachments?.data?.[0]?.image_data?.url, fromStore: m.from?.id === env("META_IG_USER_ID"), shape: (m.attachments?.data ?? []).map((a) => Object.keys(a).join("+")).join(" | ") }; // shape: field names only, for diagnosis
+    // One field at a time: Meta refuses the whole request when it refuses one of them.
+    const token = await botPageToken();
+    const field = <T>(f: string) => graph<T>("GET", mid, { fields: f }, token).catch(() => null);
+    const [text, from, files] = await Promise.all([
+      graph<{ message?: string }>("GET", mid, { fields: "message" }, token),
+      field<{ from?: { id?: string } }>("from"),
+      field<{ attachments?: { data?: { image_data?: { url?: string } }[] } }>("attachments"),
+    ]);
+    return { text: text.message || undefined, image: files?.attachments?.data?.[0]?.image_data?.url, fromStore: from?.from?.id === env("META_IG_USER_ID") };
   } catch (e) {
     console.warn("[ig-bot] quoted message:", (e as Error).message);
     return null;
@@ -108,7 +113,7 @@ export async function messageFields(mid: string): Promise<Record<string, string>
   const token = await botPageToken();
   const out: Record<string, string> = {};
   await Promise.all(["message", "from", "attachments", "shares", "story", "is_unsupported"].map(async (f) => {
-    out[f] = await graph("GET", mid, { fields: f }, token).then((r) => (r[f] === undefined ? "absent" : "ok"), (e) => (e as Error).message);
+    out[f] = await graph("GET", mid, { fields: f }, token).then((r) => (r[f] === undefined ? "absent" : typeof r[f] === "boolean" ? String(r[f]) : r[f] === "" ? "empty" : "ok"), (e) => (e as Error).message);
   }));
   return out;
 }

@@ -196,8 +196,15 @@ async function handleInbound(e: IgEvent) {
 /** Reads a picture or voice message. A failure is remembered as such, and the bot asks the customer instead. */
 async function understand(own: "photo" | "voice", photos: (string | undefined)[], voice: string | undefined, text: string | null, settings: BotSettings): Promise<Seen> {
   try {
-    if (own === "voice") return await hearVoice(await fetchMedia(voice), settings);
-    return await seePhotos(await Promise.all(photos.slice(0, 4).map(download)), text, settings);
+    const host = (url?: string) => (url && URL.canParse(url) ? new URL(url).hostname : "بدون رابط");
+    if (own === "voice") {
+      const audio = await fetchMedia(voice);
+      if (!audio) throw new Error(`ما نزلت الرسالة الصوتية (${host(voice)})`);
+      return await hearVoice(audio, settings);
+    }
+    const images = await Promise.all(photos.slice(0, 4).map(download));
+    if (images.every((x) => x === null)) throw new Error(`ما نزلت صورة الزبون (${host(photos[0])})`);
+    return await seePhotos(images, text, settings);
   } catch (err) {
     const message = (err as Error).message;
     console.error("[ig-bot] customer media:", message);
