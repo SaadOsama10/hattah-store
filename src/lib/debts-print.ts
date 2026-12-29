@@ -31,12 +31,10 @@ header { display: flex; align-items: center; justify-content: space-between; bor
 header h1 { margin: 0; font-size: 18px; line-height: 1.3; }
 header p { margin: 0; font-size: 10px; color: #6b6152; }
 header img { width: 13mm; height: 13mm; border-radius: 50%; }
-.summary { display: flex; margin-top: 3mm; border: 1px solid #d9cdb8; border-radius: 8px; break-inside: avoid; }
-.summary div { flex: 1; padding: 1.5mm 3mm; text-align: center; border-inline-start: 1px solid #d9cdb8; font-size: 10px; color: #6b6152; }
-.summary div:first-child { border-inline-start: 0; }
-.summary b { display: block; font-size: 15px; color: #1e1912; }
-.inc, .summary .inc { color: #a3401b; }
-.dec, .summary .dec { color: #1f7a45; }
+.summary { margin-top: 4mm; padding: 4mm 5mm; border-radius: 10px; background: #a3401b; color: #fff; text-align: center; font-size: 14px; font-weight: 700; break-inside: avoid; }
+.summary b { display: block; margin-top: 1mm; font-size: 34px; line-height: 1.2; }
+.inc { color: #a3401b; }
+.dec { color: #1f7a45; }
 table { width: 100%; border-collapse: collapse; font-size: 10.5px; margin-top: -8mm; }
 thead { display: table-header-group; }
 tfoot { display: table-footer-group; }
@@ -59,11 +57,7 @@ function section(s: PrintStatement, issued: string, logo: string): string {
     .join("");
   return `<section class="person">
 <header><div><h1>كشف حساب — ${esc(s.name)}</h1><p>تاريخ الإصدار: ${ltr(issued)}</p></div><img src="${logo}" alt="حَطّة"></header>
-<div class="summary">
-<div>إجمالي الزيادات<b class="inc">${ltr(num(s.totalInc))}</b></div>
-<div>إجمالي التسديدات<b class="dec">${ltr(num(s.totalPay))}</b></div>
-<div>الرصيد المستحق<b>${ltr(`₺ ${num(s.balance)}`)}</b></div>
-</div>
+<div class="summary">الدين الحالي المستحق<b>${ltr(`₺ ${num(s.balance)}`)}</b></div>
 <table><thead><tr class="space"><td colspan="5"></td></tr><tr><th>التاريخ</th><th>البيان</th><th>زيادة ${ltr("(+)")}</th><th>تسديد ${ltr("(−)")}</th><th>الرصيد</th></tr></thead>
 <tbody>${rows}</tbody><tfoot><tr class="space"><td colspan="5"></td></tr></tfoot></table>
 </section>`;
