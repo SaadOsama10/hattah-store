@@ -1,0 +1,7 @@
+numpy<2.3
+numba
+scipy
+pillow
+pymatting
+opencv-python-headless
+pypdf

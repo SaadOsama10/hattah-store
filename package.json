@@ -8,7 +8,8 @@
     "start": "next start",
     "lint": "eslint",
     "seed": "node scripts/seed.mjs",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "catalog": "node catalog/data/pull.mjs && node catalog/data/download.mjs && node catalog/build.mjs"
   },
   "dependencies": {
     "@supabase/ssr": "^0.12.7",

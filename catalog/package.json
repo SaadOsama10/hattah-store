@@ -1,0 +1,6 @@
+{
+  "name": "hattah-catalog",
+  "private": true,
+  "type": "module",
+  "dependencies": { "@fontsource/ibm-plex-sans-arabic": "^5.2.0", "qrcode": "^1.5.4" }
+}

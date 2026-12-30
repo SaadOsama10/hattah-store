@@ -1,0 +1,230 @@
+[
+ {
+  "id": "linen-olive",
+  "size": "2160x1536",
+  "quality": "high",
+  "usd": 0.06612,
+  "usage": {
+   "input_tokens": 204,
+   "input_tokens_details": {
+    "image_tokens": 0,
+    "text_tokens": 204
+   },
+   "output_tokens": 2170,
+   "output_tokens_details": {
+    "image_tokens": 2170,
+    "text_tokens": 0
+   },
+   "total_tokens": 2374
+  }
+ },
+ {
+  "id": "wall-terracotta",
+  "size": "2160x1536",
+  "quality": "high",
+  "usd": 0.066145,
+  "usage": {
+   "input_tokens": 209,
+   "input_tokens_details": {
+    "image_tokens": 0,
+    "text_tokens": 209
+   },
+   "output_tokens": 2170,
+   "output_tokens_details": {
+    "image_tokens": 2170,
+    "text_tokens": 0
+   },
+   "total_tokens": 2379
+  }
+ },
+ {
+  "id": "room-sand",
+  "size": "2160x1536",
+  "quality": "high",
+  "usd": 0.06617,
+  "usage": {
+   "input_tokens": 214,
+   "input_tokens_details": {
+    "image_tokens": 0,
+    "text_tokens": 214
+   },
+   "output_tokens": 2170,
+   "output_tokens_details": {
+    "image_tokens": 2170,
+    "text_tokens": 0
+   },
+   "total_tokens": 2384
+  }
+ },
+ {
+  "id": "steps-travertine",
+  "size": "2160x1536",
+  "quality": "high",
+  "usd": 0.06617,
+  "usage": {
+   "input_tokens": 214,
+   "input_tokens_details": {
+    "image_tokens": 0,
+    "text_tokens": 214
+   },
+   "output_tokens": 2170,
+   "output_tokens_details": {
+    "image_tokens": 2170,
+    "text_tokens": 0
+   },
+   "total_tokens": 2384
+  }
+ },
+ {
+  "id": "shelf-wood",
+  "size": "2160x1536",
+  "quality": "high",
+  "usd": 0.066235,
+  "usage": {
+   "input_tokens": 227,
+   "input_tokens_details": {
+    "image_tokens": 0,
+    "text_tokens": 227
+   },
+   "output_tokens": 2170,
+   "output_tokens_details": {
+    "image_tokens": 2170,
+    "text_tokens": 0
+   },
+   "total_tokens": 2397
+  }
+ },
+ {
+  "id": "slab-sand",
+  "size": "2160x1536",
+  "quality": "high",
+  "usd": 0.06612,
+  "usage": {
+   "input_tokens": 204,
+   "input_tokens_details": {
+    "image_tokens": 0,
+    "text_tokens": 204
+   },
+   "output_tokens": 2170,
+   "output_tokens_details": {
+    "image_tokens": 2170,
+    "text_tokens": 0
+   },
+   "total_tokens": 2374
+  }
+ },
+ {
+  "id": "gallery-cream",
+  "size": "2160x1536",
+  "quality": "high",
+  "usd": 0.06608,
+  "usage": {
+   "input_tokens": 196,
+   "input_tokens_details": {
+    "image_tokens": 0,
+    "text_tokens": 196
+   },
+   "output_tokens": 2170,
+   "output_tokens_details": {
+    "image_tokens": 2170,
+    "text_tokens": 0
+   },
+   "total_tokens": 2366
+  }
+ },
+ {
+  "id": "table-window",
+  "size": "2160x1536",
+  "quality": "high",
+  "usd": 0.06617,
+  "usage": {
+   "input_tokens": 214,
+   "input_tokens_details": {
+    "image_tokens": 0,
+    "text_tokens": 214
+   },
+   "output_tokens": 2170,
+   "output_tokens_details": {
+    "image_tokens": 2170,
+    "text_tokens": 0
+   },
+   "total_tokens": 2384
+  }
+ },
+ {
+  "id": "table-olivewood",
+  "size": "2160x1536",
+  "quality": "high",
+  "usd": 0.066075,
+  "usage": {
+   "input_tokens": 195,
+   "input_tokens_details": {
+    "image_tokens": 0,
+    "text_tokens": 195
+   },
+   "output_tokens": 2170,
+   "output_tokens_details": {
+    "image_tokens": 2170,
+    "text_tokens": 0
+   },
+   "total_tokens": 2365
+  }
+ },
+ {
+  "id": "arcade",
+  "size": "2160x1536",
+  "quality": "high",
+  "usd": 0.066155,
+  "usage": {
+   "input_tokens": 211,
+   "input_tokens_details": {
+    "image_tokens": 0,
+    "text_tokens": 211
+   },
+   "output_tokens": 2170,
+   "output_tokens_details": {
+    "image_tokens": 2170,
+    "text_tokens": 0
+   },
+   "total_tokens": 2381
+  }
+ },
+ {
+  "id": "food-dark",
+  "size": "2160x1536",
+  "quality": "high",
+  "usd": 0.066115,
+  "usage": {
+   "input_tokens": 203,
+   "input_tokens_details": {
+    "image_tokens": 0,
+    "text_tokens": 203
+   },
+   "output_tokens": 2170,
+   "output_tokens_details": {
+    "image_tokens": 2170,
+    "text_tokens": 0
+   },
+   "total_tokens": 2373
+  }
+ },
+ {
+  "id": "food-stone",
+  "size": "2160x1536",
+  "quality": "high",
+  "usd": 0.06624,
+  "usage": {
+   "input_tokens": 228,
+   "input_tokens_details": {
+    "image_tokens": 0,
+    "text_tokens": 228
+   },
+   "output_tokens": 2170,
+   "output_tokens_details": {
+    "image_tokens": 2170,
+    "text_tokens": 0
+   },
+   "total_tokens": 2398
+  }
+ }
+]

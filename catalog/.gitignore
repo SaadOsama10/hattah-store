@@ -4,3 +4,10 @@ backgrounds/out/
 backgrounds/raw/
 .venv/
 .cache/
+node_modules/
+images/web/
+images/pages/
+images/scenes/
+set.html
+web.html
+print.html
