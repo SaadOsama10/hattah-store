@@ -39,5 +39,5 @@ export default ({ at, item, behind, opts, P, price, nm }) => ({
   cakes: { id: "cakes", in: 60, out: 148.5, scene: { bg: { color: "#E7CDB2", kind: "plaster", light: { box: [150, -10, 100, 150], skew: 0.4, k: 0.1, soft: 30 } }, items: [
       { photo: "7e088c56/1", x: 172, y: 20, w: 100, h: 126, crop: [0.5, 0.5, 1.02], inner: 0.6 }, { photo: "16215590/1", x: 26, y: 44, w: 122, h: 122, crop: [0.5, 0.5, 1.0], shape: "circle", inner: 0.6 }] },
     rope: [[[60, 10, 1.6], [58, 26, 1.6], [48, 41, 1.6]], arc(87, 105, 66, 66, 146, 272, 22, 1.6, 2), [[112, 170, 2], [132, 171, 2], [143, 178, 1.8], [148, 192, 1.6]]],
-    html: at(278, 154, 90, item("7e088c56", "", "small")) + at(128, 178, 92, item("16215590", "", "small")) },
+    html: at(278, 154, 90, item("7e088c56", "", "small")) + at(128, 178, 92, item("16215590", "", "cap")) },
 });

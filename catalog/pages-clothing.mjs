@@ -30,11 +30,11 @@ export default ({ at, item, P, sizes, behind }) => ({
   keffiyeh: { id: "keffiyeh", in: 36, out: 166, scene: { bg: FLAT, items: [
       { melt: "791f1cc4/2", x: -9, y: -3, w: 172.8, white: 0.98 }, { melt: "4604e419/5", x: 184, y: 93.4, w: 95.7, white: 0.98 }] },
     rope: [behind([[36.6, 12, 2], [39, 24, 2], [46, 40, 2], [70, 56, 2], [110, 56, 2]]), behind([[136, 48, 2]]), [[156, 40, 2.6], [170, 40, 3], [178, 52, 3.2], [178, 70, 3.2], [174, 96, 3], [168, 130, 2.6], [166, 172, 2]]],
-    html: at(280, 24, 90, item("791f1cc4", "«على هذه الأرض ما يستحق الحياة».", "small")) + at(280, 62, 90, item("4604e419", "", "small")) },
+    html: at(280, 24, 90, item("791f1cc4", "«على هذه الأرض ما يستحق الحياة». 200 × 100 سم.", "small")) + at(280, 62, 90, item("4604e419", "", "small")) },
 
   shemagh: { id: "shemagh", in: 166, out: 281, folioX: 149, scene: { bg: { color: "#F0E5D2", kind: "paper" }, items: [{ photo: "b4a9dc3d/4", x: -3, y: -3, w: 146, h: 216, crop: [0.72, 0.5, 1], shape: "rect", rim: false, sat: 1, warm: 0, inner: 0, paper: "#FBF6EC" }] },
     rope: [[[166.6, 30, 3], [168, 70, 4], [176, 110, 5], [200, 141, 5], [236, 154, 5], [264, 164, 4], [278, 180, 2.6]]],
-    html: at(280, 44, 100, item("b4a9dc3d", "قطعةٌ تعرفها كلُّ بيوتنا.", "")) },
+    html: at(280, 44, 100, item("b4a9dc3d", "قطعةٌ تعرفها كلُّ بيوتنا. 130 × 130 سم.", "")) },
 
   tees2: { id: "tees-heritage", in: 12, out: 92, scene: { bg: { src: "slab-sand", gain: 0.98 }, items: [
       { cut: "0662a5f0-6", x: 243, y: 74, h: 92, flat: 1 }, { cut: "f933ef3c-7", x: 150, y: 86, h: 92, flat: 1 }, { cut: "1585ecc4-2", x: 57, y: 74, h: 92, flat: 1 }] },

@@ -52,3 +52,4 @@ h2{font-size:31pt}h1,.big{white-space:nowrap}.big{font-size:60pt;line-height:1.3
 .oq{display:flex;gap:3mm;align-items:center}.oq .qr{position:static;width:30mm;height:30mm;flex:none}.oq span{font-size:11pt;line-height:1.6}.oq strong{display:block;font-family:Amiri;font-size:17pt;line-height:1.3}
 .bk h2{font-size:32pt}.bk p{margin-top:4mm;font-size:12pt}
 #dawali .opt b.in{color:#6A3210}
+.item.cap p{font-size:10pt;line-height:1.4;margin-top:.5mm}
