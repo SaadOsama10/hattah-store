@@ -3,7 +3,7 @@ import json, re, subprocess, unicodedata
 from pathlib import Path
 from pypdf import PdfReader
 R = Path(__file__).resolve().parent.parent; raw = json.loads((R / "data/raw.json").read_text())["products"]; mm = 72 / 25.4
-for f in ("hattah-catalog-ar.pdf", "hattah-catalog-ar-print.pdf"):
+for f in ("hattah-catalog-ar.pdf",):
     p = R / "out" / f; r = PdfReader(p); n = len(r.pages); b = r.pages[0].mediabox; t = r.pages[0].trimbox
     ids = set(); inner = bad = 0; ext = set(); names = r.named_destinations
     for pg in r.pages:

@@ -6,7 +6,7 @@ export const P = (id) => product(id, lang);
 export const S = Object.fromEntries(sections(lang).map((s) => [s.key, s]));
 export const price = (p) => p.por ? T[lang].por : `${p.from ? `<i>${T[lang].from}</i> ` : ""}<bdi dir="ltr">${p.price} ₺</bdi>`;
 const at = (x, y, w, html, cls = "") => `<div class="at ${cls}" style="right:${297 - x}mm;top:${y}mm;width:${w}mm">${html}</div>`;
-const nm = (p) => p.name.replace(/"([^"]+)"/g, "«$1»").replace(/«[A-Za-z ]+»/g, (m) => `<span class="nw">«<bdi dir="ltr">${m.slice(1, -1)}</bdi>»</span>`).replace(/\([^)]+\)/g, (m) => (m.length < 26 ? `<span class="nw">${m}</span>` : m)).replace(/[()](?![^<]*>)/g, (m) => `<span class="pr">${m}</span>`), sizes = (id) => P(id).sizes.map((s) => (s === "Xl" ? "XL" : s === "XXL" ? "2XL" : s)).join(" · ");
+const nm = (p) => p.name.replace(/[٠-٩]/g, (d) => "٠١٢٣٤٥٦٧٨٩".indexOf(d)).replace(/"([^"]+)"/g, "«$1»").replace(/«[A-Za-z ]+»/g, (m) => `<span class="nw">«<bdi dir="ltr">${m.slice(1, -1)}</bdi>»</span>`).replace(/\([^)]+\)/g, (m) => (m.length < 26 ? `<span class="nw">${m}</span>` : m)).replace(/[()](?![^<]*>)/g, (m) => `<span class="pr">${m}</span>`), sizes = (id) => P(id).sizes.map((s) => (s === "Xl" ? "XL" : s === "XXL" ? "2XL" : s)).join(" · ");
 const LINES = JSON.parse(readFileSync(new URL("./data/lines.json", import.meta.url), "utf8"));
 const item = (id, desc, cls = "", extra = "") => { const p = P(id); desc ||= LINES[id]; return `<a class="item ${cls}" href="${p.url}"><h3>${nm(p)}</h3>${desc ? `<p>${desc}</p>` : ""}${extra ? `<small>${extra}</small>` : ""}<b>${price(p)}</b></a>`; };
 const count = (n) => (n >= 3 && n <= 10 ? `${n} قطع` : `${n} قطعة`);
