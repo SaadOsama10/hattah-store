@@ -1,3 +1,10 @@
+/** What the owner says about a whole category. It wins over the prices in the product data. */
+export interface SectionInfo {
+  name: string;
+  words: string; // what customers call it, comma separated
+  info: string;
+}
+
 export interface BotSettings {
   enabled: boolean;
   test_mode: boolean;
@@ -5,6 +12,7 @@ export interface BotSettings {
   delivery_info: string;
   payment_info: string;
   extra_info: string;
+  section_info: SectionInfo[];
   whatsapp: string;
   offer_enabled: boolean;
   offer_name: string;

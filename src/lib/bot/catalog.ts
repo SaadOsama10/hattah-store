@@ -3,7 +3,9 @@ import { getServiceSupabaseClient } from "@/lib/supabase/service";
 import { effectivePrice } from "@/lib/supabase/types";
 import { absoluteUrl } from "@/lib/site";
 import { productSlug } from "@/lib/slug";
-import type { BotSettings } from "@/lib/bot/types";
+import { moneyIn as money } from "@/lib/bot/guard";
+import { shortNames, type ListGroup } from "@/lib/bot/sections";
+import type { BotSettings, SectionInfo } from "@/lib/bot/types";
 
 type Lang = "ar" | "en" | "tr";
 
@@ -147,17 +149,145 @@ export const WEAK = 0.4;
 
 const termsOf = (p: Row): Terms | undefined => (Array.isArray(p.bot_product_terms) ? p.bot_product_terms[0] : (p.bot_product_terms ?? undefined));
 
-export async function searchProducts(queries: string[], lang: Lang, settings: BotSettings) {
+/* ───────────── whole categories ───────────── */
+
+interface Category {
+  key: string;
+  label_ar: string;
+  label_en: string;
+  label_tr: string;
+  parent_key: string | null;
+  sort_order: number;
+}
+const labelOf = (x: { label_ar: string; label_en: string; label_tr: string }, lang: Lang) => (lang === "tr" ? x.label_tr : lang === "en" ? x.label_en : x.label_ar) || x.label_ar;
+const nameOf = (p: Row, lang: Lang) => (lang === "tr" ? p.name_tr : lang === "en" ? p.name_en : p.name_ar) || p.name_ar;
+const isForKids = (p: Row) => KIDS_RE.test(fold(`${p.name_ar} ${p.name_en} ${p.name_tr}`));
+
+/** Products called by one of these words; the category's own label counts only when no product name has the word. */
+function named(rows: Row[], words: string[], labels: Map<string, string>): Row[] {
+  const wanted = words.map(searchWords).filter((w) => w.length);
+  const holds = (text: string) => {
+    const have = textWords(text).flatMap((w) => (w.length > 4 && w[0] === "و" ? [w, w.slice(1)] : [w])); // "برواز ولوحة"
+    return wanted.some((ws) => ws.every((w) => have.some((h) => sameWord(w, h) >= 0.9)));
+  };
+  const byName = rows.filter((p) => holds(`${p.name_ar} ${p.name_en} ${p.name_tr}`));
+  return byName.length ? byName : rows.filter((p) => holds(labels.get(p.category) ?? ""));
+}
+const entryWords = (e: SectionInfo) => [e.name, ...e.words.split(/[,،\n]+/)].map((w) => w.trim()).filter(Boolean);
+/** product id → the owner's entry about its category */
+function entriesOf(rows: Row[], labels: Map<string, string>, settings: BotSettings): Map<string, SectionInfo> {
+  const out = new Map<string, SectionInfo>();
+  for (const e of settings.section_info) for (const p of named(rows, entryWords(e), labels)) if (!out.has(p.id)) out.set(p.id, e);
+  return out;
+}
+const rowPrices = (p: Row) => (p.product_quantities?.length ? p.product_quantities.map((o) => Number(o.price)) : [effectivePrice(Number(p.price), p.sale_price === null ? null : Number(p.sale_price))]);
+/** The owner's entry states other prices than the product does: the entry wins, the product's own number is dropped. */
+function overruled(p: Row, entry: SectionInfo | undefined): boolean {
+  const stated = entry ? money(entry.info) : [];
+  return stated.length > 0 && !p.price_on_request && rowPrices(p).some((n) => !stated.includes(n));
+}
+const offerStands = (entry: SectionInfo | undefined, s: BotSettings) => !entry || !money(entry.info).length || money(entry.info).includes(Number(s.offer_price));
+
+/** The offer of the settings, unless the owner's entry for the same kind of product states other prices. */
+export const offerRuns = (s: BotSettings) =>
+  s.offer_enabled && s.section_info.every((e) => offerStands(e, s) || !entryWords(e).some((w) => searchWords(w).length && searchWords(w).every((x) => textWords(s.offer_name).some((y) => sameWord(x, y) >= 0.9))));
+
+/** Each line of an entry is checked like a product: its price has to stand next to its own words. */
+function shownEntry(e: SectionInfo): Shown[] {
+  const words = textWords(entryWords(e).join(" ")).filter((w) => w.length >= 3);
+  return e.info.split("\n").filter((l) => money(l).length).map((l) => ({
+    words: [...new Set([...words, ...textWords(l).filter((w) => w.length >= 3 && !/\d|^ليره$/.test(w))])], forKids: KIDS_RE.test(fold(l)), prices: money(l), urls: [],
+  }));
+}
+const distinct = (entries: (SectionInfo | undefined)[]) => [...new Set(entries.filter((e): e is SectionInfo => !!e))];
+
+async function loadCatalog() {
   const supabase = getServiceSupabaseClient();
   const [products, categories] = await Promise.all([
-    supabase.from("products").select(SELECT).abortSignal(AbortSignal.timeout(8000)),
-    supabase.from("categories").select("key, label_ar, label_en, label_tr").abortSignal(AbortSignal.timeout(8000)),
+    supabase.from("products").select(SELECT).order("name_ar").abortSignal(AbortSignal.timeout(8000)),
+    supabase.from("categories").select("key, label_ar, label_en, label_tr, parent_key, sort_order").order("sort_order").abortSignal(AbortSignal.timeout(8000)),
   ]);
   if (products.error) throw new Error(`db: ${products.error.message}`);
   if (categories.error) throw new Error(`db: ${categories.error.message}`);
-  const labels = new Map(categories.data.map((c) => [c.key as string, `${c.label_ar} ${c.label_en} ${c.label_tr}`]));
+  const all = categories.data as Category[];
+  const own = (c?: Category) => (c ? `${c.label_ar} ${c.label_en} ${c.label_tr}` : "");
+  // With the main category's label: "أكل" finds the dishes and the sweets.
+  const labels = new Map(all.map((c) => [c.key, `${own(c)} ${own(all.find((x) => x.key === c.parent_key))}`.trim()]));
+  return { rows: products.data as unknown as Row[], categories: all, labels };
+}
 
-  const rows = products.data as unknown as Row[];
+/** The store's categories that hold products: their keys for the model, and the main ones by name for the customer. */
+export async function mainSections() {
+  const supabase = getServiceSupabaseClient();
+  const [products, categories] = await Promise.all([
+    supabase.from("products").select("category").abortSignal(AbortSignal.timeout(8000)),
+    supabase.from("categories").select("key, label_ar, label_en, label_tr, parent_key, sort_order").order("sort_order").abortSignal(AbortSignal.timeout(8000)),
+  ]);
+  if (products.error) throw new Error(`db: ${products.error.message}`);
+  if (categories.error) throw new Error(`db: ${categories.error.message}`);
+  const used = new Set(products.data.map((p) => p.category as string));
+  const all = categories.data as Category[];
+  const filled = all.filter((c) => used.has(c.key) || all.some((x) => x.parent_key === c.key && used.has(x.key)));
+  const main = filled.filter((c) => !c.parent_key);
+  return {
+    names: { ar: main.map((c) => c.label_ar), tr: main.map((c) => c.label_tr), en: main.map((c) => c.label_en) },
+    section: `## أقسام المتجر (المفتاح بين قوسين لخانة section)\n${main.map((c) => `- ${c.label_ar} (${c.key}): ${filled.filter((x) => x.parent_key === c.key).map((x) => `${x.label_ar} (${x.key})`).join("، ")}`).join("\n")}`,
+  };
+}
+
+/** True when one of the customer's words is the name of something in the store, whatever else the message says. */
+export async function namesSomething(text: string): Promise<boolean> {
+  const { rows, labels } = await loadCatalog();
+  return tokens(text).some((w) => w.length >= 3 && !FILLER.has(w) && named(rows, [w], labels).length > 0);
+}
+
+export interface SectionList {
+  groups: ListGroup[]; // what the code writes; empty when the owner's entry says it all
+  entries: SectionInfo[];
+  products: string[]; // names, for the model only
+  shown: Shown[];
+}
+/** Everything in a category, or everything called by a word ("كيك"), ready to be written out. Null when nothing matches. */
+export async function listSection(q: { section: string; words: string[]; audience: "all" | "adults" | "kids" }, lang: Lang, settings: BotSettings): Promise<SectionList | null> {
+  const { rows, categories, labels } = await loadCatalog();
+  const inside = new Set([q.section, ...categories.filter((c) => c.parent_key === q.section).map((c) => c.key)]);
+  const pool = categories.some((c) => c.key === q.section) ? rows.filter((p) => inside.has(p.category)) : rows;
+  let hits = q.words.length ? named(pool, q.words, labels) : pool === rows ? [] : pool;
+  if (!hits.length && pool !== rows && q.words.length) hits = named(rows, q.words, labels); // right word, wrong category
+  const sided = q.audience === "all" ? hits : hits.filter((p) => isForKids(p) === (q.audience === "kids"));
+  if (sided.length) hits = sided;
+  if (!hits.length) return null;
+  const covered = entriesOf(rows, labels, settings);
+  const entries = distinct(hits.map((p) => covered.get(p.id)));
+  return { ...toList(hits.filter((p) => !covered.has(p.id)), categories, covered, lang, settings), entries, products: shortNames(hits.map((p) => nameOf(p, lang))), shown: [...hits.filter((p) => !covered.has(p.id)).map((p) => shownOf(p, settings, undefined)), ...entries.flatMap(shownEntry)] };
+}
+
+function toList(items: Row[], categories: Category[], covered: Map<string, SectionInfo>, lang: Lang, s: BotSettings): { groups: ListGroup[] } {
+  const keys = categories.map((c) => c.key).filter((k) => items.some((p) => p.category === k));
+  return {
+    groups: keys.map((key) => {
+      const group = items.filter((p) => p.category === key);
+      const names = shortNames(group.map((p) => nameOf(p, lang)));
+      return {
+        title: labelOf(categories.find((c) => c.key === key)!, lang),
+        items: group.map((p, i) => {
+          const offer = s.offer_enabled && s.offer_product_ids.includes(p.id) && offerStands(covered.get(p.id), s);
+          return {
+            name: names[i],
+            prices: p.price_on_request ? [] : p.product_quantities?.length
+              ? p.product_quantities.map((o) => ({ label: labelOf(o, lang), price: Number(o.price) })).sort((a, b) => a.price - b.price)
+              : [{ label: "", price: rowPrices(p)[0] }],
+            ...(offer ? { note: lang === "ar" ? `وعليه ${s.offer_name} بـ${Number(s.offer_price)} ليرة` : lang === "tr" ? `kampanya: ${Number(s.offer_price)} TL` : `offer: ${Number(s.offer_price)} TL` } : {}),
+          };
+        }),
+      };
+    }),
+  };
+}
+
+export async function searchProducts(queries: string[], lang: Lang, settings: BotSettings) {
+  const { rows, labels } = await loadCatalog();
+  const covered = entriesOf(rows, labels, settings);
   const scores = rank(queries, rows.map((p) => ({
     fields: [
       [`${p.name_ar} ${p.name_en} ${p.name_tr}`, 1],
@@ -172,26 +302,29 @@ export async function searchProducts(queries: string[], lang: Lang, settings: Bo
   const clear = best >= WEAK;
   const hits = clear ? scored.filter((x) => x.score >= best * 0.8) : scored.slice(0, 3);
   const shown = hits.slice(0, 8);
+  const entries = distinct(shown.map(({ p }) => covered.get(p.id)));
   return {
     result: {
       match: !clear
         ? "weak: ولا واحد أكيد. شوف all_names: إذا في اسم بينطبق عليه المعنى ابحث عنه، وإلا اسأل الزبون"
         : hits.length === 1 || best >= scored[1].score * 1.25 ? "one: الأول هو الأقرب" : "several: كذا منتج قريب",
       found: hits.length,
-      products: shown.map(({ p }) => ({ ...describe(p, lang, settings), ...(termsOf(p)?.photo ? { looks: termsOf(p)!.photo } : {}) })),
+      ...(hits.length > shown.length ? { more: "في أكتر من هيك: إذا السؤال عام عن النوع، نادِ list_section" } : {}),
+      ...(entries.length ? { section_info: entries.map((e) => ({ section: e.name, info: e.info })) } : {}),
+      products: shown.map(({ p }) => ({ ...describe(p, lang, settings, covered.get(p.id)), ...(termsOf(p)?.photo ? { looks: termsOf(p)!.photo } : {}) })),
       ...(clear ? {} : { all_names: rows.map((p) => p.name_ar) }),
     },
-    shown: shown.map(({ p }) => shownOf(p, settings)),
+    shown: [...shown.map(({ p }) => shownOf(p, settings, covered.get(p.id))), ...entries.flatMap(shownEntry)],
   };
 }
 
-function shownOf(p: Row, s: BotSettings): Shown {
+function shownOf(p: Row, s: BotSettings, entry: SectionInfo | undefined): Shown {
   const names = `${p.name_ar} ${p.name_en} ${p.name_tr}`;
-  const prices = p.price_on_request ? [] : p.product_quantities?.length ? p.product_quantities.map((o) => Number(o.price)) : [effectivePrice(Number(p.price), p.sale_price === null ? null : Number(p.sale_price))];
+  const prices = p.price_on_request ? [] : overruled(p, entry) ? money(entry!.info) : rowPrices(p);
   return {
     words: textWords(names).filter((w) => w.length >= 3 && !/^(?:فلسطين|palestin|filistin)/.test(w)),
     forKids: KIDS_RE.test(fold(names)),
-    prices: s.offer_enabled && s.offer_product_ids.includes(p.id) ? [...prices, Number(s.offer_price)] : prices,
+    prices: s.offer_enabled && s.offer_product_ids.includes(p.id) && offerStands(entry, s) ? [...prices, Number(s.offer_price)] : prices,
     urls: (["ar", "tr", "en"] as const).map((l) => absoluteUrl(`/${l}/product/${productSlug(p)}`)),
   };
 }
@@ -225,28 +358,32 @@ export function misplacedPrice(reply: string, shown: Shown[], moneyIn: (s: strin
 /** Products already known by id (from a story, post or ad), read fresh from the database, in the given order. */
 export async function productsById(ids: string[], settings: BotSettings) {
   if (!ids.length) return [];
-  const { data, error } = await getServiceSupabaseClient().from("products").select(SELECT).in("id", ids).abortSignal(AbortSignal.timeout(8000));
-  if (error) throw new Error(`db: ${error.message}`);
-  const rows = data as unknown as Row[];
+  const { rows, categories, labels } = await loadCatalog();
+  const covered = entriesOf(rows, labels, settings);
   return ids.flatMap((id) => rows.filter((r) => r.id === id)).map((p) => ({
     id: p.id,
-    shown: shownOf(p, settings),
-    facts: { ...describe(p, "ar", settings), name_tr: p.name_tr, name_en: p.name_en, url_tr: absoluteUrl(`/tr/product/${productSlug(p)}`), url_en: absoluteUrl(`/en/product/${productSlug(p)}`) },
+    shown: [shownOf(p, settings, covered.get(p.id)), ...(covered.has(p.id) ? shownEntry(covered.get(p.id)!) : [])],
+    entry: covered.get(p.id),
+    overruled: overruled(p, covered.get(p.id)),
+    list: (lang: Lang) => toList([p], categories, covered, lang, settings).groups[0],
+    facts: { ...describe(p, "ar", settings, covered.get(p.id)), name_tr: p.name_tr, name_en: p.name_en, url_tr: absoluteUrl(`/tr/product/${productSlug(p)}`), url_en: absoluteUrl(`/en/product/${productSlug(p)}`) },
   }));
 }
 
 /** Facts only. A price-on-request product carries no number at all, so the model has nothing to quote. */
-function describe(p: Row, lang: Lang, s: BotSettings) {
+function describe(p: Row, lang: Lang, s: BotSettings, entry: SectionInfo | undefined) {
   const label = (x: { label_ar: string; label_en: string; label_tr: string }) =>
     (lang === "tr" ? x.label_tr : lang === "en" ? x.label_en : x.label_ar) || x.label_ar;
-  const inOffer = s.offer_enabled && s.offer_product_ids.includes(p.id);
+  const inOffer = s.offer_enabled && s.offer_product_ids.includes(p.id) && offerStands(entry, s);
   const price = effectivePrice(Number(p.price), p.sale_price === null ? null : Number(p.sale_price));
   const options = [...(p.product_quantities ?? [])];
   const notes = (p.bot_questions ?? []).filter((q) => q.answer && !q.for_store).map((q) => ({ question: q.question, answer: q.answer }));
   return {
     name: (lang === "tr" ? p.name_tr : lang === "en" ? p.name_en : p.name_ar) || p.name_ar,
     ...(p.price_on_request
-      ? { price: "السعر عند الطلب: لا يوجد سعر، حوّل عالواتساب" }
+      ? { price: "السعر حسب الطلب: لا يوجد رقم" }
+      : overruled(p, entry)
+        ? { price: "من section_info" }
       : options.length
         ? { options: options.map((o) => ({ option: label(o), price_try: Number(o.price) })) }
         : { price_try: price }),

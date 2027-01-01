@@ -7,7 +7,7 @@ import { loadSettings } from "@/lib/bot/engine";
 import { hearVoice, seePhotos } from "@/lib/bot/customer-media";
 import { isEmojiOnly, resolveMedia } from "@/lib/bot/media";
 import { repeatedOutgoingTexts } from "@/lib/bot/meta";
-import { istanbulDay, type BotConversation, type BotMessage, type BotQuestion, type BotSettings, type BotTurn, type BotUsage } from "@/lib/bot/types";
+import { istanbulDay, type BotConversation, type BotMessage, type BotQuestion, type BotSettings, type BotTurn, type BotUsage, type SectionInfo } from "@/lib/bot/types";
 
 function check(error: { message: string } | null) {
   if (error) throw new Error(error.message);
@@ -112,6 +112,18 @@ export async function saveBotSettings(input: BotSettingsInput): Promise<void> {
   });
 }
 
+/** What the bot says about a whole category. Used from the next message on. */
+export async function saveSectionInfo(entries: SectionInfo[]): Promise<void> {
+  await assertAdminSession();
+  const clean = entries.map((e) => ({ name: e.name.trim(), words: e.words.trim(), info: e.info.replace(/\r/g, "").trim() })).filter((e) => e.name || e.info);
+  for (const e of clean) {
+    if (!e.name || !e.info) throw new Error("كل قسم بده اسم ومعلومات");
+    if (e.info.length > 800) throw new Error(`معلومات «${e.name}» طويلة، خليها أقل من 800 حرف`);
+  }
+  if (clean.length > 30) throw new Error("أقصى عدد 30 قسم");
+  await patchSettings({ section_info: clean });
+}
+
 /** "active" also clears a manual pause, so the bot answers this customer's next message. */
 export async function setConversationStatus(igsid: string, status: "active" | "stopped"): Promise<void> {
   await assertAdminSession();
@@ -183,7 +195,7 @@ export async function tryBotReply(turns: BotTurn[]) { // media_key = the post a 
       })
     );
     const last = turns.at(-1);
-    if (last?.media_key && !/^(?:photo|voice)/.test(last.media_key) && isEmojiOnly(last.text)) return { ok: true as const, reply: { action: "skip" as const, text: "", reason: "تفاعل إيموجي على ستوري", knew: true, missing: [], costUsd: 0 } };
+    if (last?.media_key && !/^(?:photo|voice)/.test(last.media_key) && isEmojiOnly(last.text)) return { ok: true as const, reply: { action: "skip" as const, parts: [] as string[], reason: "تفاعل إيموجي على ستوري", knew: true, missing: [], costUsd: 0 } };
     return { ok: true as const, reply: await think(clean, settings, clean.some((t) => t.source === "bot" && t.text !== "—")) };
   } catch (e) {
     return { ok: false as const, error: (e as Error).message };

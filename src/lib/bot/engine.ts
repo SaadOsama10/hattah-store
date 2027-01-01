@@ -227,7 +227,7 @@ async function waitForMedia(igsid: string) {
 async function repliesToday(igsid: string): Promise<number> {
   const { count } = await db()
     .from("bot_messages").select("id", { count: "exact", head: true })
-    .eq("igsid", igsid).eq("source", "bot").gte("sent_at", new Date(`${istanbulDay()}T00:00:00+03:00`).toISOString());
+    .eq("igsid", igsid).eq("source", "bot").is("context", null).gte("sent_at", new Date(`${istanbulDay()}T00:00:00+03:00`).toISOString());
   return count ?? 0;
 }
 
@@ -284,7 +284,16 @@ async function answer(igsid: string) {
   const sentToWhatsApp = reply.action === "handoff" || reply.action === "complaint" || streak >= 2;
 
   await done(); // before sending: a crash may lose one reply but can never send it twice
-  await send(igsid, reply.text);
+  let failed: unknown = null;
+  for (const [i, text] of reply.parts.entries()) {
+    try {
+      await send(igsid, text, i > 0);
+    } catch (err) {
+      if (i === 0) throw err;
+      failed = err; // the customer has the first part: the reply still counts
+      break;
+    }
+  }
   must(
     await db().from("bot_conversations").update({
       greeted: true, unknown_streak: sentToWhatsApp ? 0 : streak, updated_at: iso(),
@@ -297,6 +306,7 @@ async function answer(igsid: string) {
     if (error) throw new Error(`db: ${error.message}`);
   }
   await db().rpc("bot_add_usage", { p_day: day, p_cost: 0, p_calls: 0, p_replies: 1 });
+  if (failed) throw failed;
 }
 
 /* ───────────── helpers ───────────── */
@@ -325,9 +335,10 @@ async function lock(igsid: string): Promise<boolean> {
   return false;
 }
 
-/** The row is written first, so the echo of this message is recognised even if it arrives before Meta's response. */
-async function send(igsid: string, text: string) {
-  const row = must(await db().from("bot_messages").insert({ igsid, source: "bot", text, handled: true }).select("id").single())!;
+/** A long answer goes out in parts; the later ones are marked, so they do not count as replies of their own.
+ * The row is written first, so the echo of this message is recognised even if it arrives before Meta's response. */
+async function send(igsid: string, text: string, continued = false) {
+  const row = must(await db().from("bot_messages").insert({ igsid, source: "bot", text, handled: true, context: continued ? "تكملة" : null }).select("id").single())!;
   try {
     const mid = await sendInstagramText(igsid, text);
     if (mid) await db().from("bot_messages").update({ mid }).eq("id", row.id);

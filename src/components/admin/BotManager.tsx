@@ -7,10 +7,10 @@ import { Button } from "@/components/ui/Button";
 import { Toggle } from "@/components/ui/Toggle";
 import { cn } from "@/lib/cn";
 import {
-  answerBotQuestion, clearBotError, clearComplaint, closeBotQuestion, getBotMessages, saveBotSettings, setBotEnabled, setConversationStatus, setOfferEnabled, suggestAutoReplies, tryBotFile, tryBotReply,
+  answerBotQuestion, clearBotError, clearComplaint, closeBotQuestion, getBotMessages, saveBotSettings, saveSectionInfo, setBotEnabled, setConversationStatus, setOfferEnabled, suggestAutoReplies, tryBotFile, tryBotReply,
   type BotDashboard, type BotQuestionRow, type BotSettingsInput,
 } from "@/actions/bot";
-import type { BotConversation, BotMessage, BotTurn } from "@/lib/bot/types";
+import type { BotConversation, BotMessage, BotSettings, BotTurn } from "@/lib/bot/types";
 
 const field = "w-full rounded-lg border border-cream/20 bg-bg-primary px-3 py-2 font-inter text-sm text-cream focus:border-terracotta focus:outline-none";
 const card = "space-y-4 rounded-2xl border border-cream/15 bg-bg-secondary p-5";
@@ -53,6 +53,7 @@ export function BotManager({ data }: { data: BotDashboard }) {
 
   const spent = Number(data.usage.find((u) => u.day === today)?.cost_usd ?? 0);
   const complaints = data.conversations.filter((c) => c.complaint_at);
+  const offerEntry = s.section_info.find((e) => new RegExp(`(?<!\\d)${Number(s.offer_price)}(?!\\d)`).test(e.info));
   const overBudget = spent >= Number(s.daily_budget_usd);
 
   function toggleBot() {
@@ -116,13 +117,14 @@ export function BotManager({ data }: { data: BotDashboard }) {
         checked={s.offer_enabled}
         onChange={(v) => run(() => setOfferEnabled(v))}
         label={`${s.offer_name}: ${Number(s.offer_price)} ليرة`}
-        description={s.offer_enabled ? "العرض شغّال والبوت بيذكره. اطفيه لما يخلص." : "العرض متوقف والبوت ما بيذكره."}
+        description={s.offer_enabled ? offerEntry ? `العرض شغّال والبوت بيذكره. لما يخلص اطفيه، واحذفه كمان من معلومات قسم «${offerEntry.name}» تحت.` : "العرض شغّال والبوت بيذكره. اطفيه لما يخلص." : offerEntry ? `العرض متوقف، بس مكتوب كمان بمعلومات قسم «${offerEntry.name}» والبوت بيذكره من هناك: احذفه منها كمان.` : "العرض متوقف والبوت ما بيذكره."}
       />
 
       {msg && <p role="status" className={cn("font-inter text-sm", msg.ok ? "text-forest" : "text-terracotta-deep")}>{msg.text}</p>}
 
       <Questions rows={data.questions} conversations={data.conversations} onOpen={openConversation} run={run} pending={pending} />
       <Conversations key={wanted?.at} wanted={wanted?.igsid ?? null} rows={data.conversations} run={run} pending={pending} />
+      <SectionInfos entries={s.section_info} run={run} pending={pending} />
       <TryBox posts={data.posts} />
       <Usage usage={data.usage} today={today} limit={Number(s.daily_budget_usd)} />
       <SettingsForm data={data} run={run} pending={pending} />
@@ -291,6 +293,33 @@ function Bubble({ source, text, note }: { source: BotMessage["source"]; text: st
   );
 }
 
+function SectionInfos({ entries, run, pending }: { entries: BotSettings["section_info"]; run: Run; pending: boolean }) {
+  const [rows, setRows] = useState(entries);
+  const set = (i: number, patch: Partial<BotSettings["section_info"][number]>) => setRows((r) => r.map((x, j) => (j === i ? { ...x, ...patch } : x)));
+  return (
+    <section className={card}>
+      <h2 className={heading}>معلومات الأقسام</h2>
+      <p className={hint}>اللي بيحكيه البوت لما حدا يسأل عن القسم كله، متل «ممكن سعر الهودي». المكتوب هون أقوى من أسعار المنتجات. باقي الأقسام بيقرأ البوت أسماءها وأسعارها من المنتجات لحاله.</p>
+      {rows.map((e, i) => (
+        <div key={i} className="space-y-3 rounded-xl border border-cream/15 p-4">
+          <div className="grid gap-3 sm:grid-cols-[12rem_1fr]">
+            <label className={label}>القسم<input value={e.name} maxLength={60} onChange={(x) => set(i, { name: x.target.value })} className={field} /></label>
+            <label className={label}>كلمات تانية إله (بينهم فاصلة)<input value={e.words} maxLength={300} onChange={(x) => set(i, { words: x.target.value })} className={field} /></label>
+          </div>
+          <label className={label}>المعلومات والأسعار (كل معلومة بسطر، واكتب «ليرة» بعد السعر)
+            <textarea rows={4} maxLength={800} value={e.info} onChange={(x) => set(i, { info: x.target.value })} className={field} />
+          </label>
+          <button type="button" className="font-inter text-xs text-terracotta-deep underline" onClick={() => setRows((r) => r.filter((_, j) => j !== i))}>احذف القسم</button>
+        </div>
+      ))}
+      <div className="flex items-center gap-4">
+        <Button type="button" disabled={pending} onClick={() => run(() => saveSectionInfo(rows), "انحفظت معلومات الأقسام، والبوت بيستعملها من هلأ")}>احفظ معلومات الأقسام</Button>
+        <button type="button" className="font-inter text-xs text-terracotta underline" onClick={() => setRows((r) => [...r, { name: "", words: "", info: "" }])}>أضف قسم</button>
+      </div>
+    </section>
+  );
+}
+
 function TryBox({ posts }: { posts: BotDashboard["posts"] }) {
   const [post, setPost] = useState("");
   const [turns, setTurns] = useState<(BotTurn & { note?: string })[]>([]);
@@ -328,7 +357,8 @@ function TryBox({ posts }: { posts: BotDashboard["posts"] }) {
       const r = await tryBotReply(next.map(({ source, kind, text: t, context, media_key, product_ids }) => ({ source, kind, text: t, context, media_key, product_ids })));
       if (!r.ok) return setError(r.error);
       const label = { reply: "رد", handoff: "توجيه عالواتساب", complaint: "شكوى، بيطلعلك تنبيه", skip: "ما بيرد" }[r.reply.action];
-      setTurns([...next, { source: "bot", kind: "text", text: r.reply.text || "—", context: null, note: `${label} · ${r.reply.reason}${r.reply.missing.length ? ` · بدها جواب منك: ${r.reply.missing.map((m) => `${m.question} (${m.product ? "للمنتج" : "للمتجر"})`).join(" + ")}` : ""} · $${r.reply.costUsd.toFixed(5)}` }]);
+      const parts = r.reply.parts.length ? r.reply.parts : ["—"];
+      setTurns([...next, ...parts.map((t, i) => ({ source: "bot" as const, kind: "text" as const, text: t, context: null, note: i ? "تكملة بنفس الرد" : `${label} · ${r.reply.reason}${r.reply.missing.length ? ` · بدها جواب منك: ${r.reply.missing.map((m) => `${m.question} (${m.product ? "للمنتج" : "للمتجر"})`).join(" + ")}` : ""} · $${r.reply.costUsd.toFixed(5)}` }))]);
   }
 
   return (
