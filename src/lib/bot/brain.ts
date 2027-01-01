@@ -357,6 +357,27 @@ const callOpenAI = (input: unknown[], allowTools: boolean) =>
     max_output_tokens: 1500,
   });
 
+const translated = new Map<string, string>();
+/** The owner's category text in the customer's language, line for line. Empty when a price did not survive the translation. */
+async function ownerText(info: string, lang: Lang): Promise<{ text: string; cost: number }> {
+  if (lang === "ar") return { text: info, cost: 0 };
+  const key = `${lang}:${info}`;
+  if (translated.has(key)) return { text: translated.get(key)!, cost: 0 };
+  const r = await openai({
+    input: [
+      { role: "system", content: `Translate this shop text from Arabic into natural, friendly ${lang === "tr" ? "Turkish" : "English"} for a customer message. Keep every line, every detail and every number; add nothing. Write prices as "850 TL". A hoodie is "hoodie". "طبعة خاصة من الزبون" means the customer's own custom print. Return only the translated lines.` },
+      { role: "user", content: info },
+    ],
+    reasoning: { effort: "low" },
+    max_output_tokens: 1000,
+  });
+  const text = (r.output.flatMap((o) => o.content ?? []).find((c) => c.type === "output_text")?.text ?? "").trim();
+  const prices = (s: string) => moneyIn(s).sort((a, b) => a - b).join();
+  if (!text || prices(text) !== prices(info)) return { text: "", cost: r.cost };
+  translated.set(key, text);
+  return { text, cost: r.cost };
+}
+
 /** Names the products each message pointed at, and gives the full data of the latest ones. */
 async function withProducts(turns: BotTurn[], settings: BotSettings) {
   // A quoted message that names no product adds its text only; the product being discussed stays the same.
@@ -520,8 +541,10 @@ export async function think(turns: BotTurn[], settings: BotSettings, greeted: bo
           let output = JSON.stringify({ found: 0, next: "جرّب search_products بصيغ تانية" });
           if (found) {
             general = true;
-            // For a general question in Arabic the owner's text goes out word for word, so nothing of it is lost.
-            const text = lang === "ar" && (args.audience ?? "all") === "all" ? found.entries.map((e) => e.info).join("\n") : "";
+            // For a general question the owner's text goes out whole, so nothing of it is lost.
+            const own = (args.audience ?? "all") === "all" && found.entries.length ? await ownerText(found.entries.map((e) => e.info).join("\n"), lang) : { text: "", cost: 0 };
+            const text = own.text;
+            cost += own.cost;
             const id = found.groups.length || text ? `L${lists.size + 1}` : "";
             if (id) lists.set(id, { groups: found.groups, lang, text });
             learn(found.entries);
