@@ -120,6 +120,7 @@ export async function saveSectionInfo(entries: SectionInfo[]): Promise<void> {
     if (!e.name || !e.info) throw new Error("كل قسم بده اسم ومعلومات");
     if (e.info.length > 800) throw new Error(`معلومات «${e.name}» طويلة، خليها أقل من 800 حرف`);
   }
+  if (clean.some((e) => e.info.split("\n").some((l) => l.length > 400))) throw new Error("في سطر طويل بالمعلومات، قسّمه لسطرين (أقل من 400 حرف بالسطر)");
   if (clean.length > 30) throw new Error("أقصى عدد 30 قسم");
   await patchSettings({ section_info: clean });
 }

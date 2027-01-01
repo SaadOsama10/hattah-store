@@ -149,7 +149,7 @@ const INSTRUCTIONS = `أنت المساعد الآلي لمتجر حَطّة (HA
 
 ## سؤال عن قسم أو نوع
 - نادِ list_section (مش search_products). بترجعلك "list": القائمة كاملة بالأسماء والأسعار، والكود هو اللي بيكتبها للزبون. إنت ما بتكتب المنتجات ولا أسعارها ولا عددها: حط رقم القائمة بخانة "list"، وبـ "reply" جملة افتتاحية قصيرة وطبيعية بس ("أكيد، هاي الأكلات اللي عنا:")، وبـ "closing" سؤال ختامي واحد قصير أو فاضي.
-- إذا رجع "section_info": هاد كلام صاحب المتجر، اكتب معناه كامل بـ "reply" بلغة الزبون، مجمّع وقصير، سطر للكبار وسطر للأطفال، مع كل الأسعار والطباعة الخاصة والعرض الحالي. لا تنقص منه إشي. إذا الزبون حدد (لابنه، لبنته، لأطفال، أو لحاله) احكي بس الجزء اللي بيخصه مع عرضه. وإذا رجع معه "list"، حط رقمها كمان.
+- كلام صاحب المتجر عن القسم بيكون أحيانًا جزء من القائمة نفسها (بتشوفه بـ preview): ما تعيده. وإذا رجع لحاله بـ "section_info"، اكتب معناه كامل بـ "reply" بلغة الزبون، مجمّع وقصير، سطر للكبار وسطر للأطفال، مع كل الأسعار والطباعة الخاصة والعرض الحالي. لا تنقص منه إشي. إذا الزبون حدد (لابنه، لبنته، لأطفال، أو لحاله) احكي بس الجزء اللي بيخصه مع عرضه. وإذا رجع معه "list"، حط رقمها كمان.
 - إذا ما رجع "list"، خلي خانة "list" فاضية و"closing" فيها السؤال الختامي إذا بيفيد.
 - منتج "السعر حسب الطلب" بيطلع بالقائمة هيك لحاله، وما بيحتاج تحويل عالواتساب إلا إذا سأل عن سعره بالذات.
 - اسأل الزبون شو بده أول إشي بس إذا رسالته ما فيها أي إشارة لمنتج ("بكم؟" لحالها، وما في ستوري أو منشور أو كلام قبلها). حتى وقتها اذكر بنفس الرد كل الأقسام الرئيسية من "أقسام المتجر" بأسمائها. وكمان إذا سأل "شو عندكم؟" بشكل عام، اذكر الأقسام الرئيسية.
@@ -476,14 +476,14 @@ export async function think(turns: BotTurn[], settings: BotSettings, greeted: bo
   const usedWording = new Set(ours.flatMap((t) => whatsappWording(t.text)));
   const askedTwice = ours.length >= 2 && ours.slice(-2).every((t) => t.source === "bot" && ASKING_RE.test(t.text ?? ""));
   const shown: Shown[] = [...known.shown];
-  const lists = new Map<string, { groups: ListGroup[]; lang: Lang }>(); // ready lists the model can point at
+  const lists = new Map<string, { groups: ListGroup[]; lang: Lang; text: string }>(); // ready lists the model can point at
   const owner = new Set<number>(); // prices the owner states for the categories asked about
   const learn = (infos: { info: string }[]) => infos.forEach((e) => {
     moneyIn(e.info).forEach((n) => { allowed.numbers.add(n); owner.add(n); });
     allowed.source += e.info;
   });
   learn(known.entries);
-  if (known.list) lists.set("L0", { groups: known.list, lang: languageOf(turns) });
+  if (known.list) lists.set("L0", { groups: known.list, lang: languageOf(turns), text: "" });
   let general = false; // the customer asked about a category
   const words = unanswered(turns).map((t) => t.text ?? "").join(" ");
   let clue: boolean | null = null;
@@ -520,13 +520,15 @@ export async function think(turns: BotTurn[], settings: BotSettings, greeted: bo
           let output = JSON.stringify({ found: 0, next: "جرّب search_products بصيغ تانية" });
           if (found) {
             general = true;
-            const id = found.groups.length ? `L${lists.size + 1}` : "";
-            if (id) lists.set(id, { groups: found.groups, lang });
+            // For a general question in Arabic the owner's text goes out word for word, so nothing of it is lost.
+            const text = lang === "ar" && (args.audience ?? "all") === "all" ? found.entries.map((e) => e.info).join("\n") : "";
+            const id = found.groups.length || text ? `L${lists.size + 1}` : "";
+            if (id) lists.set(id, { groups: found.groups, lang, text });
             learn(found.entries);
             shown.push(...found.shown);
             output = JSON.stringify({
-              ...(id ? { list: id, preview: compose("", found.groups, "", lang).join("\n") } : { products: found.products }),
-              ...(found.entries.length ? { section_info: found.entries.map((e) => ({ section: e.name, info: e.info })) } : {}),
+              ...(id ? { list: id, preview: compose(text, found.groups, "", lang).join("\n") } : { products: found.products }),
+              ...(found.entries.length && !text ? { section_info: found.entries.map((e) => ({ section: e.name, info: e.info })) } : {}),
             });
             allowed.source += output;
           }
@@ -576,8 +578,10 @@ export async function think(turns: BotTurn[], settings: BotSettings, greeted: bo
           (retries < 2 && asksFirst(opening) && !quoted.length && !known.mustAsk && !askedTwice && (general || (await hasClue()))
             ? "بديت بسؤال والزبون ذكر شو بده. جاوب أول: اعرض اللي عنا من هالنوع بأسعاره (list_section أو search_products)، وبعدها سؤال قصير إذا بيفيد." : null) ??
           (retries < 2 && lists.size && !list && quoted.length !== 1 ? `القائمة جاهزة وما استعملتها: حط ${[...lists.keys()].at(-1)} بخانة list، وبـ reply جملة افتتاحية بس.` : null) ??
-          (retries < 2 && list && quoted.some((n) => !owner.has(n) && listPrices(list.groups).includes(n)) ? "القائمة بتنكتب لحالها: لا تكرر منتجاتها أو أسعارها بـ reply، جملة افتتاحية بس." : null) ??
-          (retries < 2 && general && owner.size && !quoted.some((n) => owner.has(n)) ? "نسيت section_info: اكتب بـ reply كلام صاحب المتجر عن القسم مع أسعاره." : null) ??
+          (retries < 2 && step < 4 && !general && !known.facts.length && new Set(quoted.filter((n) => owner.has(n))).size > 1
+            ? "هاد سؤال عام عن النوع: نادِ list_section عشان ينكتب كلام صاحب المتجر كامل." : null) ??
+          (retries < 2 && list && quoted.some((n) => (list.text ? moneyIn(list.text).includes(n) : !owner.has(n)) || (!owner.has(n) && listPrices(list.groups).includes(n))) ? "القائمة بتنكتب لحالها: لا تكرر منتجاتها أو أسعارها بـ reply، جملة افتتاحية بس." : null) ??
+          (retries < 2 && general && owner.size && !list?.text && !quoted.some((n) => owner.has(n)) ? "نسيت section_info: اكتب بـ reply كلام صاحب المتجر عن القسم مع أسعاره." : null) ??
           (retries < 2 && (out.reply.match(/[؟?]/g) ?? []).length > 1 ? "أكتر من سؤال بالرد. خلي سؤال واحد بالكثير." : null) ??
           (retries < 2 && asksFirst(opening) && !quoted.length && !list && !known.facts.length && !WHATSAPP_RE.test(out.reply) && sections.names[out.language].filter((n) => fold(out.reply).includes(fold(n))).length < 3 && !(await hasClue()) && tokens(words).length === 0
             ? `اذكر بنفس الرد أقسامنا الرئيسية: ${sections.names[out.language].join("، ")}.` : null) ??
@@ -617,7 +621,7 @@ export async function think(turns: BotTurn[], settings: BotSettings, greeted: bo
     return {
       action: out.action,
       parts: compose(
-        greeting + ltrPhones(tidy(opening, greeted ? 1 : 0)),
+        greeting + ltrPhones(tidy(opening, greeted ? 1 : 0)) + (list?.text ? `\n${list.text}` : ""),
         list?.groups ?? [],
         ltrPhones(tidy(closing, 0)) + contact,
         list?.lang ?? out.language
