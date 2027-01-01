@@ -42,6 +42,7 @@ const ASK_WHATSAPP: Record<Lang, string[]> = {
   tr: ["Ayrıntılar için bize WhatsApp'tan yazın, hemen yardımcı olalım 🤍", "Bize WhatsApp'tan ulaşın, ekibimiz sorunuzu orada yanıtlasın 🤍", "WhatsApp'tan yazın, tüm detayları paylaşalım 🤍"],
   en: ["Message us on WhatsApp and we'll help you with the details right away 🤍", "Send us your question on WhatsApp and our team will answer you there 🤍", "Write to us on WhatsApp and we'll share all the details 🤍"],
 };
+const HERE_IT_IS: Record<Lang, string> = { ar: "أكيد، هاي الأسعار عنا:", tr: "Tabii, fiyatlarımız şöyle:", en: "Sure, here are our prices:" };
 const SAME_NUMBER: Record<Lang, string> = { ar: "على نفس الرقم اللي فوق", tr: "Yukarıdaki numaradan ulaşabilirsiniz", en: "Same number as above" };
 const SORRY: Record<Lang, string> = {
   ar: "حقك علينا، آسفين على اللي صار. احكي معنا عالواتساب والفريق بيتابع الموضوع معك",
@@ -578,7 +579,8 @@ export async function think(turns: BotTurn[], settings: BotSettings, greeted: bo
 
     const greeting = greeted ? "" : `${GREETING[out.language]}\n`;
     const list = lists.get((out.list ?? "").trim());
-    const opening = out.reply.trim();
+    let opening = out.reply.trim();
+    if (list?.text && pricesIn(opening).some((n) => moneyIn(list.text).includes(n))) opening = HERE_IT_IS[list.lang]; // the same prices follow right under it
     const closing = (out.closing ?? "").trim();
     out.reply = [opening, closing].filter(Boolean).join("\n"); // every check reads both
     const quoted = pricesIn(opening);
@@ -603,7 +605,7 @@ export async function think(turns: BotTurn[], settings: BotSettings, greeted: bo
           (retries < 2 && lists.size && !list && quoted.length !== 1 ? `القائمة جاهزة وما استعملتها: حط ${[...lists.keys()].at(-1)} بخانة list، وبـ reply جملة افتتاحية بس.` : null) ??
           (retries < 2 && step < 4 && !general && !known.facts.length && new Set(quoted.filter((n) => owner.has(n))).size > 1
             ? "هاد سؤال عام عن النوع: نادِ list_section عشان ينكتب كلام صاحب المتجر كامل." : null) ??
-          (retries < 2 && list && quoted.some((n) => (list.text ? moneyIn(list.text).includes(n) : !owner.has(n)) || (!owner.has(n) && listPrices(list.groups).includes(n))) ? "القائمة بتنكتب لحالها: لا تكرر منتجاتها أو أسعارها بـ reply، جملة افتتاحية بس." : null) ??
+          (retries < 2 && list && quoted.some((n) => !owner.has(n) && listPrices(list.groups).includes(n)) ? "القائمة بتنكتب لحالها: لا تكرر منتجاتها أو أسعارها بـ reply، جملة افتتاحية بس." : null) ??
           (retries < 2 && general && owner.size && !list?.text && !quoted.some((n) => owner.has(n)) ? "نسيت section_info: اكتب بـ reply كلام صاحب المتجر عن القسم مع أسعاره." : null) ??
           (retries < 2 && (out.reply.match(/[؟?]/g) ?? []).length > 1 ? "أكتر من سؤال بالرد. خلي سؤال واحد بالكثير." : null) ??
           (retries < 2 && asksFirst(opening) && !quoted.length && !list && !known.facts.length && !WHATSAPP_RE.test(out.reply) && sections.names[out.language].filter((n) => fold(out.reply).includes(fold(n))).length < 3 && !(await hasClue()) && tokens(words).length === 0
