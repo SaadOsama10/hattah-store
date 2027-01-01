@@ -5,7 +5,7 @@ import path from "node:path";
 import sharp from "sharp";
 import { getCutoutDataUri } from "./cutout.js";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { buildHtml, type TemplateInput } from "./templates.js";
+import { buildHtml, type TemplateInput } from "./archive/templates.js";
 import type { Angle, DesignCopy, PostType } from "../types.js";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");

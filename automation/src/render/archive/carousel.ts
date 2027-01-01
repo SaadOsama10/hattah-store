@@ -1,5 +1,5 @@
 import { FLOW_PATH } from "./templates.js";
-import { fetchPhotoDataUri, fontCss, layoutTemplate, logoDataUri, siteDisplay, whatsappDisplay, SIZES, type Renderer } from "./render.js";
+import { fetchPhotoDataUri, fontCss, layoutTemplate, logoDataUri, siteDisplay, whatsappDisplay, SIZES, type Renderer } from "../render.js";
 
 const C = { cream: "#F4EBDA", cream2: "#EFE3D0", olive: "#5C6B45", oliveDeep: "#3B4728", terra: "#C17A45", terraDeep: "#A05A2C" };
 const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");

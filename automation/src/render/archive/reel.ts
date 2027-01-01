@@ -3,11 +3,11 @@ import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { chromium, type Browser } from "playwright";
-import { getCutoutDataUri } from "./cutout.js";
+import { getCutoutDataUri } from "../cutout.js";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { fetchPhotoDataUri, fontCss, logoDataUri, siteDisplay, whatsappDisplay } from "./render.js";
-import { ffmpegBin } from "../ffmpeg.js";
-import { log } from "../time.js";
+import { fetchPhotoDataUri, fontCss, logoDataUri, siteDisplay, whatsappDisplay } from "../render.js";
+import { ffmpegBin } from "../../ffmpeg.js";
+import { log } from "../../time.js";
 
 export const REEL_W = 1080;
 export const REEL_H = 1920;

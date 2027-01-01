@@ -3,7 +3,7 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { loadEnv } from "./env.js";
 import { getSupabase } from "./db.js";
 import { Renderer } from "./render/render.js";
-import { renderDetailsSlide, renderPhotoSlide } from "./render/carousel.js";
+import { renderDetailsSlide, renderPhotoSlide } from "./render/archive/carousel.js";
 import { placeholderDesign } from "./captions.js";
 import { effectivePrice, sortedImages } from "./products.js";
 

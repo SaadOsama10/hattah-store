@@ -7,7 +7,7 @@
 import { loadEnv } from "./env.js";
 import { getSupabase } from "./db.js";
 import { Renderer } from "./render/render.js";
-import { ReelRenderer } from "./render/reel.js";
+import { ReelRenderer } from "./render/archive/reel.js";
 import { addDays, istanbulDate, log, slotToUtc } from "./time.js";
 import { PRODUCT_SELECT, completePost, loadAvoidHints, loadCategories, loadSettings, pickProducts, type ProductPick } from "./pipeline.js";
 import { submitBatch } from "./batch.js";

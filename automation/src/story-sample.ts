@@ -3,7 +3,7 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { loadEnv } from "./env.js";
 import { getSupabase } from "./db.js";
 import { Renderer } from "./render/render.js";
-import { renderStoryVideo, STORY_SECONDS } from "./render/story.js";
+import { renderStoryVideo, STORY_SECONDS } from "./render/archive/story.js";
 import { placeholderDesign } from "./captions.js";
 import { effectivePrice, sortedImages } from "./products.js";
 import { musicStartFor, tracks, trackFile } from "./music.js";

@@ -1,974 +1,964 @@
 {
- "products": {
-  "4131805d-1622-4cad-b6c7-b16fc063a6f6": {
-   "word": "تطريز",
-   "cuts": {
-    "1789215662068-0-107.jpg": "flat"
-   },
-   "scenes": [
-    "1789215662693-2-109.jpg",
-    "1789215663116-3-110.jpg",
-    "1789215662393-1-108.jpg"
-   ],
-   "skip": []
-  },
-  "80027629-c30f-4f19-baf8-dbf42b39efb8": {
-   "word": "تطريز",
-   "cuts": {
-    "1789216033780-0-117.jpg": "stand"
-   },
-   "scenes": [
-    "1789216034677-4-121.jpg",
-    "1789216034307-2-119.jpg",
-    "1789216033780-0-117.jpg"
-   ],
-   "skip": [
-    "1789216034852-5-122.jpg"
-   ]
-  },
-  "1251404f-e1cb-49bb-9ca6-3bdda5c46791": {
-   "word": "تطريز",
-   "cuts": {
-    "1789216174057-0-123.jpg": "flat"
-   },
-   "scenes": [
-    "1789216174923-2-125.jpg",
-    "1789216175302-3-126.jpg"
-   ],
-   "skip": []
-  },
-  "505c4994-a649-42c0-8dad-9af549e28ebc": {
-   "word": "تطريز",
-   "cuts": {
-    "1789216499054-2-130.jpg": "stand"
-   },
-   "scenes": [
-    "1789216499054-2-130.jpg",
-    "1789216499279-3-131.jpg",
-    "1789216498395-0-128.jpg"
-   ],
-   "skip": []
-  },
-  "1945b143-75e1-48da-ab92-23ecd290eb46": {
-   "word": "تطريز",
-   "cuts": {},
-   "scenes": [
-    "1789215887326-2-114.jpg",
-    "1789215887972-4-116.jpg",
-    "1789215887717-3-115.jpg"
-   ],
-   "skip": []
-  },
-  "0124c002-a76c-4d16-9927-155884d3ae87": {
-   "word": "لعبة",
-   "cuts": {
-    "1789217482072-1-147.jpg": "stand"
-   },
-   "scenes": [
-    "1789217482707-3-149.jpg",
-    "1789217482380-2-148.jpg"
-   ],
-   "skip": [
-    "1789217483424-6-152.jpg"
-   ]
-  },
-  "437d8759-16b5-47fa-86a3-4b97a91367f5": {
-   "word": "لعبة",
-   "cuts": {
-    "1789218851165-1-160.jpg": "flat"
-   },
-   "scenes": [
-    "1789218851615-3-162.jpg",
-    "1789218852103-4-163.jpg",
-    "1789218850749-0-159.jpg"
-   ],
-   "skip": []
-  },
-  "06cd66f9-eeb5-405d-af7e-98e869e6544a": {
-   "word": "فلسطين",
-   "cuts": {
-    "1789218596967-1-154.jpg": "stand"
-   },
-   "scenes": [
-    "1789218597728-4-157.jpg",
-    "1789218597956-5-158.jpg"
-   ],
-   "skip": [
-    "1789218597465-3-156.jpg"
-   ]
-  },
-  "e50d806b-3c56-451d-bd85-93c655a6cd3a": {
-   "word": "القدس",
-   "cuts": {
-    "1790091365281-0-gemini-generated-image-spke7sspke7sspke.jpg": "flat"
-   },
-   "scenes": [],
-   "skip": []
-  },
-  "52340bef-6a78-496c-83ef-c4aeadeee223": {
-   "word": "القدس",
-   "cuts": {
-    "1790092473875-0-puzzle-fixed.jpg": "flat"
-   },
-   "scenes": [],
-   "skip": []
-  },
-  "43d8ede6-7246-49df-abb2-c4b0bb7cfdfd": {
-   "word": "فلسطين",
-   "cuts": {},
-   "scenes": [
-    "1789221990409-0-234.jpg"
-   ],
-   "skip": []
-  },
-  "65943f50-c759-46fb-be09-8f226ea7893d": {
-   "word": "فلسطين",
-   "cuts": {},
-   "scenes": [
-    "1789222176052-0-235.jpg"
-   ],
-   "skip": []
-  },
-  "5e56d74e-878e-4d9e-857a-2dadfc51c595": {
-   "word": "فلسطين",
-   "cuts": {},
-   "scenes": [
-    "1789222282441-0-236.jpg"
-   ],
-   "skip": []
-  },
-  "2d84d92b-b899-4efe-adb0-dc9b60a8c793": {
-   "word": "مفتاح",
-   "name": "بروش خريطة فلسطين والمفتاح",
-   "cuts": {},
-   "scenes": [
-    "1789222457354-0-237.jpg"
-   ],
-   "skip": []
-  },
-  "b05f9a0d-7f9c-457d-9080-b6671747f2d4": {
-   "word": "قهوة",
-   "cuts": {},
-   "scenes": [
-    "1789205146226-1-13.webp",
-    "1789205148039-7-10.webp",
-    "1789205146946-3-6.webp",
-    "1789205145671-0-12.webp",
-    "1789205147746-6-9.webp"
-   ],
-   "skip": [
-    "1789205146533-2-5.webp",
-    "1789205147163-4-7.webp",
-    "1789205147356-5-8.webp",
-    "1789205148263-8-11.webp"
-   ]
-  },
-  "76979922-6bbb-4df2-a221-b1dd62b9a1ce": {
-   "word": "شاي",
-   "cuts": {},
-   "scenes": [
-    "1789205361409-1-15.webp",
-    "1789205361095-0-14.webp",
-    "1789205361894-3-17.webp",
-    "1789205361665-2-16.webp"
-   ],
-   "skip": []
-  },
-  "ca472327-ded4-457b-b8fc-55fca6d38048": {
-   "word": "قهوة",
-   "cuts": {},
-   "scenes": [
-    "1789204251292-1-2.webp"
-   ],
-   "skip": [
-    "1789204250746-0-1.webp",
-    "1789204251570-2-3.webp"
-   ]
-  },
-  "20a7ae65-a612-4008-b85e-34a23a8624e4": {
-   "word": "ثوب",
-   "cuts": {
-    "1789225631909-2-276.jpg": "person"
-   },
-   "scenes": [],
-   "skip": []
-  },
-  "b51c9de4-9118-45b8-b514-8a40afc303a3": {
-   "word": "ثوب",
-   "cuts": {
-    "1789226475019-4-289.jpg": "person"
-   },
-   "scenes": [
-    "1789226474499-3-288.jpg"
-   ],
-   "skip": [
-    "1789226475481-5-290.jpg"
-   ]
-  },
-  "779339d4-3682-433b-9513-6ecd32ff0250": {
-   "word": "ثوب",
-   "cuts": {
-    "1789226664617-0-291.jpg": "full"
-   },
-   "scenes": [
-    "1789226666155-4-295.jpg"
-   ],
-   "skip": [
-    "1789226666472-5-296.jpg"
-   ]
-  },
-  "2b4e7312-ba7a-455b-84b1-997e7951e233": {
-   "word": "ثوب",
-   "cuts": {
-    "1789226948345-0-297.jpg": "full"
-   },
-   "scenes": [],
-   "skip": [
-    "1789226949582-3-300.jpg"
-   ]
-  },
-  "397984b4-bf9c-4f2b-b6e0-529786b43d3e": {
-   "word": "ثوب",
-   "cuts": {
-    "1789227168586-0-301.jpg": "full"
-   },
-   "scenes": [],
-   "skip": [
-    "1789227169976-3-304.jpg"
-   ]
-  },
-  "c73bd86c-3b2e-4f41-ad92-edfa5aaa05a3": {
-   "word": "ثوب",
-   "cuts": {
-    "1789226254274-6-280.jpg": "person"
-   },
-   "scenes": [
-    "1789226253985-5-279.jpg"
-   ],
-   "skip": [
-    "1789226255282-9-284.jpg"
-   ]
-  },
-  "fc052f64-5f23-4768-b103-c811c54774fb": {
-   "word": "ثوب",
-   "cuts": {
-    "1789225487499-0-270.jpg": "full"
-   },
-   "scenes": [],
-   "skip": []
-  },
-  "ae5fd675-c487-4496-a461-f74f2771c056": {
-   "word": "زيتون",
-   "name": "مجسم خريطة فلسطين وغصن الزيتون",
-   "cuts": {
-    "1789223762932-2-259.jpg": "stand"
-   },
-   "scenes": [],
-   "skip": [
-    "1789223763433-4-261.jpg"
-   ]
-  },
-  "1673d5e9-2ed6-4849-8c0e-9dbf8c56080a": {
-   "word": "وطن",
-   "cuts": {
-    "1789227665493-0-305.jpg": "stand"
-   },
-   "scenes": [],
-   "skip": []
-  },
-  "c7bcf2be-c907-4409-8968-4529f1673dd5": {
-   "word": "الأقصى",
-   "cuts": {
-    "1795113692557-0-model-1.webp": "stand"
-   },
-   "scenes": [],
-   "skip": []
-  },
-  "a3b9cbda-651d-45ba-8de9-afa78cb7a029": {
-   "word": "الأقصى",
-   "cuts": {
-    "1795115117929-0-hattah-aqsa-olive.jpg": "stand"
-   },
-   "scenes": [
-    "1795115117929-0-hattah-aqsa-olive.jpg"
-   ],
-   "skip": []
-  },
-  "7b167484-0ef9-4342-89b6-4c3000d8f6ff": {
-   "word": "فلسطين",
-   "cuts": {
-    "1789220381025-0-194.jpg": "stand"
-   },
-   "scenes": [],
-   "skip": []
-  },
-  "9676101b-0c2d-4681-8f50-d581e7063a7c": {
-   "word": "شال",
-   "cuts": {
-    "1789220688506-0-201.jpg": "person"
-   },
-   "scenes": [
-    "1789220688787-1-202.jpg",
-    "1789220689033-2-203.jpg"
-   ],
-   "skip": []
-  },
-  "e64dba65-a350-4173-8481-e50b1336dd3f": {
-   "word": "شال",
-   "cuts": {
-    "1789220818525-1-207.jpg": "person"
-   },
-   "scenes": [
-    "1789220818753-2-208.jpg"
-   ],
-   "skip": []
-  },
-  "4604e419-0682-4dfd-abee-7b36a42b67a5": {
-   "word": "كوفية",
-   "cuts": {
-    "1789205685761-4-22.webp": "person",
-    "1789205684592-0-18.webp": "person"
-   },
-   "scenes": [],
-   "skip": []
-  },
-  "b4a9dc3d-a215-4b13-a14e-6c810d72a859": {
-   "word": "كوفية",
-   "cuts": {
-    "1789205977395-1-31.webp": "person",
-    "1789205978068-2-32.webp": "person"
-   },
-   "scenes": [
-    "1789205978304-3-33.webp"
-   ],
-   "skip": []
-  },
-  "791f1cc4-2978-4433-84ad-e0f9add2ac69": {
-   "word": "كوفية",
-   "cuts": {
-    "1789205858069-6-27.webp": "person"
-   },
-   "scenes": [],
-   "skip": [
-    "1789205856053-0-28.webp"
-   ]
-  },
-  "a8935475-5f76-4e43-b0fe-315763cdff8c": {
-   "word": "فلسطين",
-   "cuts": {},
-   "scenes": [
-    "1789221325122-2-219.jpg",
-    "1789221324500-0-217.jpg",
-    "1789221324766-1-218.jpg"
-   ],
-   "skip": []
-  },
-  "3753bd71-2027-49a9-9c9e-a5a159b94ed8": {
-   "word": "فلسطين",
-   "cuts": {
-    "1789221561846-6-226.jpg": "flat"
-   },
-   "scenes": [
-    "1789221561650-5-225.jpg",
-    "1789221561322-3-223.jpg"
-   ],
-   "skip": [
-    "1789221559882-0-220.jpg",
-    "1789221560532-1-221.jpg",
-    "1789221561041-2-222.jpg",
-    "1789221561497-4-224.jpg"
-   ]
-  },
-  "c02ab178-3210-4931-ac22-335e6ede8a15": {
-   "word": "هدية",
-   "cuts": {},
-   "scenes": [
-    "1789220038870-3-189.jpg",
-    "1789220038010-0-186.jpg",
-    "1789220038624-2-188.jpg"
-   ],
-   "skip": []
-  },
-  "93d14ddf-7dfe-4d94-b2f9-bb138e7c6b9c": {
-   "word": "فلسطين",
-   "cuts": {},
-   "scenes": [
-    "1789221021250-1-212.jpg",
-    "1789221020959-0-211.jpg"
-   ],
-   "skip": [
-    "1789221021442-2-213.jpg"
-   ]
-  },
-  "f710cb47-b6d7-48c7-911c-22544c70b76e": {
-   "word": "كوفية",
-   "cuts": {},
-   "scenes": [
-    "1789221116592-1-215.jpg",
-    "1789221116302-0-214.jpg"
-   ],
-   "skip": [
-    "1789221116835-2-216.jpg"
-   ]
-  },
-  "2469ac40-bf6e-42c7-a400-ffdb331f4642": {
-   "word": "ذهب",
-   "cuts": {},
-   "scenes": [
-    "1789221723442-0-228.jpg",
-    "1789221723732-1-227.jpg"
-   ],
-   "skip": [
-    "1789221724007-2-229.jpg"
-   ]
-  },
-  "b2d8bcd1-16b7-49fb-9a3a-3d0fe6e8af76": {
-   "word": "مفتاح",
-   "name": "قلادة خريطة فلسطين والمفتاح",
-   "cuts": {},
-   "scenes": [
-    "1789221852342-0-230.jpg",
-    "1789221852597-1-231.jpg",
-    "1789221852815-2-232.jpg"
-   ],
-   "skip": [
-    "1789221853179-3-233.jpg"
-   ]
-  },
-  "8fafc9d5-1732-4fad-9c26-ebc052ff432f": {
-   "word": "ذهب",
-   "cuts": {},
-   "scenes": [
-    "1789222713656-3-241.jpg"
-   ],
-   "skip": [
-    "1789222712434-0-238.jpg",
-    "1789222713050-1-239.jpg",
-    "1789222713412-2-240.jpg",
-    "1789222713923-4-242.jpg"
-   ]
-  },
-  "aa089056-d8ec-44a0-88fa-1aa8ce63979c": {
-   "word": "هدية",
-   "cuts": {},
-   "scenes": [
-    "1789220216000-3-193.jpg",
-    "1789220214934-0-190.jpg",
-    "1789220215813-2-192.jpg"
-   ],
-   "skip": []
-  },
-  "345bbd25-e303-44d9-8b14-9aa29231443e": {
-   "word": "فلسطين",
-   "cuts": {
-    "1790341322467-3-gemini-generated-image-kvbzockvbzockvbz.jpg": "flat",
-    "1790344974418-1-gemini-generated-image-7rubcq7rubcq7rub.jpg": "flat",
-    "1790341321797-2-gemini-generated-image-ea7kw8ea7kw8ea7k.jpg": "flat",
-    "1790344973824-0-gemini-generated-image-e4r5rze4r5rze4r5.jpg": "flat"
-   },
-   "scenes": [],
-   "skip": []
-  },
-  "1ba02983-69e7-4960-88f6-ff2c586bea20": {
-   "word": "فلسطين",
-   "cuts": {
-    "1790342077630-2-hattah-hoodie-front-black.jpg": "flat",
-    "1790342078292-3-hattah-hoodie-back-black.jpg": "flat",
-    "1790344998715-0-hattah-hoodie-front.jpg": "flat",
-    "1790344999284-1-hattah-hoodie-back.jpg": "flat"
-   },
-   "scenes": [],
-   "skip": []
-  },
-  "495de6f1-032a-471c-9ed6-dff3a00b05e9": {
-   "word": "فلسطين",
-   "cuts": {
-    "1790344472710-1-gemini-generated-image-7rubcq7rubcq7rub.jpg": "flat",
-    "1790344955323-1-gemini-generated-image-kvbzockvbzockvbz.jpg": "flat"
-   },
-   "scenes": [],
-   "skip": []
-  },
-  "31db6155-416b-4820-9bec-c0e0ec815fa2": {
-   "word": "فلسطين",
-   "cuts": {
-    "1790344890231-1-gemini-generated-image-d0kx5pd0kx5pd0kx.jpg": "flat",
-    "1790344890980-3-gemini-generated-image-w46kjbw46kjbw46k.jpg": "flat"
-   },
-   "scenes": [],
-   "skip": []
-  },
-  "31ac2a2b-eb89-44bc-ab98-f599cfe0f88a": {
-   "word": "كوفية",
-   "cuts": {
-    "1798714200762-0-hattah-hoodie-kufiya-back.jpg": "flat",
-    "1798714201867-1-hattah-hoodie-kufiya-front.jpg": "flat"
-   },
-   "scenes": [],
-   "skip": [
-    "1798714203506-2-hattah-hoodie-kufiya.jpg"
-   ]
-  },
-  "334b78e9-64e5-417d-96b2-2452f3ba6de7": {
-   "word": "كوفية",
-   "cuts": {
-    "1798714233027-1-hattah-hoodie-crescent-back.jpg": "flat",
-    "1798714232048-0-hattah-hoodie-crescent-front.jpg": "flat"
-   },
-   "scenes": [],
-   "skip": [
-    "1798714233717-2-hattah-hoodie-crescent.jpg"
-   ]
-  },
-  "54709828-4b4e-402f-ba50-aecc493ef4d3": {
-   "word": "فلسطين",
-   "cuts": {
-    "1789824544728-0-gemini-generated-image-eap7pweap7pweap7.jpg": "flat"
-   },
-   "scenes": [],
-   "skip": []
-  },
-  "2663a285-d2c7-4996-99e4-e7470c0b94e1": {
-   "word": "وطن",
-   "cuts": {
-    "1789821021123-1-gemini-generated-image-o2kl6qo2kl6qo2kl.jpg": "flat",
-    "1789821020393-0-gemini-generated-image-rxjqgbrxjqgbrxjq.jpg": "flat"
-   },
-   "scenes": [],
-   "skip": []
-  },
-  "4d33bbab-1908-49e1-a687-9c5191be971f": {
-   "word": "فلسطين",
-   "cuts": {
-    "1790344655136-2-hattah-hoodie-front.jpg": "flat",
-    "1790344921111-0-hattah-hoodie-front-black.jpg": "flat"
-   },
-   "scenes": [],
-   "skip": []
-  },
-  "13512047-b586-4262-a134-a0bbbd9cbc50": {
-   "word": "فلسطين",
-   "cuts": {
-    "1790342388339-3-gemini-generated-image-w46kjbw46kjbw46k.jpg": "flat",
-    "1790345018821-1-gemini-generated-image-d0kx5pd0kx5pd0kx.jpg": "flat"
-   },
-   "scenes": [],
-   "skip": []
-  },
-  "bbb813ed-bace-40e0-b49d-e651763b6753": {
-   "word": "فلسطين",
-   "cuts": {
-    "1798588068718-0-falastiniya-black-hoodie.jpg": "flat"
-   },
-   "scenes": [],
-   "skip": []
-  },
-  "9de0779e-e25e-4252-b348-3321c16ae3f1": {
-   "word": "فلسطين",
-   "cuts": {
-    "1790357472701-1-gemini-generated-image-tz0hbgtz0hbgtz0h-1-.jpg": "flat",
-    "1790357471719-0-gemini-generated-image-gneelsgneelsgnee.jpg": "flat"
-   },
-   "scenes": [],
-   "skip": []
-  },
-  "608068c3-a704-4117-a5eb-dcdf0d861933": {
-   "word": "سماقية",
-   "cuts": {},
-   "scenes": [
-    "1789378634339-0-22.jpg"
-   ],
-   "skip": []
-  },
-  "c0838d7d-fdd6-4845-9700-da0742df80c5": {
-   "word": "خبز",
-   "cuts": {
-    "1789379903307-0-chatgpt-image-14-2026-12-55-03-.jpg": "stand"
-   },
-   "scenes": [],
-   "skip": []
-  },
-  "6c77242e-c0cb-47ef-bf62-6c497498ab6d": {
-   "word": "مفتول",
-   "cuts": {
-    "1789376799399-0--.jpg": "stand"
-   },
-   "scenes": [],
-   "skip": []
-  },
-  "2633101a-44fc-41a9-9e1a-b3f7995824d9": {
-   "word": "دوالي",
-   "cuts": {
-    "1789377090169-0-chatgpt-image-14-2026-12-08-45-.jpg": "stand"
-   },
-   "scenes": [],
-   "skip": []
-  },
-  "4f4505f7-1c2a-4926-9afa-16a37a6c5d2e": {
-   "word": "دوالي",
-   "cuts": {
-    "1789377272513-0-chatgpt-image-14-2026-12-08-45-.jpg": "stand"
-   },
-   "scenes": [],
-   "skip": []
-  },
-  "e6a24289-13c3-48c6-a439-7f24e43127a6": {
-   "word": "حلوى",
-   "cuts": {
-    "1789380488848-0-chatgpt-image-14-2026-01-05-13-.jpg": "stand"
-   },
-   "scenes": [],
-   "skip": []
-  },
-  "7e088c56-1aad-432b-abc1-52e46001493b": {
-   "word": "حلوى",
-   "cuts": {
-    "1789638661829-0-gemini-generated-image-634x62634x62634x.jpg": "stand"
-   },
-   "scenes": [],
-   "skip": []
-  },
-  "1d7f4e8d-ec95-4406-84f7-c832d7e53390": {
-   "word": "حلوى",
-   "cuts": {
-    "1798712999289-1-hattah-cake-lily-light.jpg": "stand"
-   },
-   "scenes": [],
-   "skip": []
-  },
-  "b75cb368-b0c4-4cd1-af3b-129bd8aeab23": {
-   "word": "حلوى",
-   "cuts": {
-    "1798712643530-1-hattah-cake-velvet-olive.jpg": "stand"
-   },
-   "scenes": [],
-   "skip": [
-    "1798712642775-0-hattah-cake-velvet-light.jpg"
-   ]
-  },
-  "33168eb6-11f5-4e58-b7e8-4e8cdbd28bf1": {
-   "word": "حلوى",
-   "cuts": {
-    "1789380186989-0-chatgpt-image-14-2026-01-02-09-.jpg": "stand"
-   },
-   "scenes": [],
-   "skip": []
-  },
-  "16215590-8b40-439f-94cc-c3ab820954a4": {
-   "word": "حلوى",
-   "cuts": {
-    "1794737968023-1-hattah-flan-olive.jpg": "stand"
-   },
-   "scenes": [],
-   "skip": [
-    "1794737967190-0-hattah-flan-light.jpg"
-   ]
-  },
-  "5ede8e32-6e6a-42bc-a7e8-6e684ee0f59d": {
-   "word": "تطريز",
-   "name": "شال كتف مطرّز أسود وأحمر",
-   "cuts": {
-    "1789206374395-5-52.webp": "person",
-    "1789206372673-0-47.webp": "person",
-    "1789206373039-1-48.webp": "person"
-   },
-   "scenes": [
-    "1789206374069-4-51.webp"
-   ],
-   "skip": []
-  },
-  "880c4518-56ef-4d6f-bba2-c350fac41391": {
-   "word": "تطريز",
-   "name": "شال كتف مطرّز أسود وذهبي",
-   "cuts": {
-    "1789206252316-4-45.webp": "person",
-    "1789206251241-2-43.webp": "person"
-   },
-   "scenes": [
-    "1789206251658-3-44.webp"
-   ],
-   "skip": []
-  },
-  "e6740cd7-b8d1-401b-a756-09d37de2fbba": {
-   "word": "تطريز",
-   "name": "شال كتف مطرّز ذهبي وبرتقالي",
-   "cuts": {
-    "1789206123511-0-35.webp": "person",
-    "1789206124318-2-37.webp": "full"
-   },
-   "scenes": [],
-   "skip": []
-  },
-  "66723fa5-431f-44d2-917d-51ff711da4d4": {
-   "word": "تطريز",
-   "name": "شال أسود بشرابات مطرّزة",
-   "cuts": {
-    "1789208860100-5-58.jpg": "person",
-    "1789208858078-1-55.jpg": "person"
-   },
-   "scenes": [
-    "1789208860610-6-59.jpg",
-    "1789208859127-3-56.jpg"
-   ],
-   "skip": []
-  },
-  "fd43ceb7-a796-4581-936a-68295d4be992": {
-   "word": "فلسطين",
-   "cuts": {},
-   "scenes": [
-    "1789222901977-1-245.jpg",
-    "1789222901679-0-244.jpg"
-   ],
-   "skip": []
-  },
-  "5d5cdc66-ef54-4fb9-96d2-7f26b8a47b19": {
-   "word": "القدس",
-   "cuts": {},
-   "scenes": [
-    "1789223006417-0-247.jpg",
-    "1789223006651-1-248.jpg"
-   ],
-   "skip": [
-    "1789223006843-2-249.jpg"
-   ]
-  },
-  "3519200d-f158-4336-ba64-6d47747c9402": {
-   "word": "فلسطين",
-   "cuts": {
-    "1789223512098-1-255.jpg": "flat"
-   },
-   "scenes": [
-    "1789223512305-2-256.jpg",
-    "1789223511840-0-254.jpg"
-   ],
-   "skip": []
-  },
-  "b0cdb3b3-ea6a-4b55-98cd-dcd521d54134": {
-   "word": "فلسطين",
-   "cuts": {},
-   "scenes": [
-    "1789223213569-2-252.jpg",
-    "1789223213092-0-250.jpg"
-   ],
-   "skip": [
-    "1789223213822-3-253.jpg"
-   ]
-  },
-  "5bfb5647-36cc-446c-87a0-b2919406760d": {
-   "word": "فلسطين",
-   "cuts": {
-    "1789219129021-1-170.jpg": "flat"
-   },
-   "scenes": [
-    "1789219128657-0-169.jpg",
-    "1789219129021-1-170.jpg",
-    "1789219129349-2-171.jpg"
-   ],
-   "skip": [
-    "1789219130932-6-175.jpg"
-   ]
-  },
-  "d8e0cc2d-6c21-46bb-96e0-2ce71a30a6c0": {
-   "word": "تطريز",
-   "cuts": {
-    "1789219407819-4-182.jpg": "flat"
-   },
-   "scenes": [
-    "1789219406543-1-179.jpg",
-    "1789219406211-0-178.jpg"
-   ],
-   "skip": [
-    "1789219407207-2-180.jpg"
-   ]
-  },
-  "961795a2-533b-454f-b161-be028c48e75b": {
-   "word": "فلسطين",
-   "cuts": {},
-   "scenes": [
-    "1789224523876-0-266.jpg",
-    "1789224524337-2-268.jpg",
-    "1789224524172-1-267.jpg"
-   ],
-   "skip": [
-    "1789224524492-3-269.jpg"
-   ]
-  },
-  "fb45cc71-c207-4d43-898b-6737c7ee9651": {
-   "word": "القدس",
-   "cuts": {
-    "1795117216102-2-arches.webp": "stand"
-   },
-   "scenes": [
-    "1795117216102-2-arches.webp",
-    "1795117215245-1-arches.webp",
-    "1795117213795-0-arches.webp"
-   ],
-   "skip": [
-    "1795117217011-3-arches.webp",
-    "1795117217966-4-arches.webp"
-   ]
-  },
-  "e2bcc176-357f-45ae-8270-f4d8c6649aad": {
-   "word": "القدس",
-   "cuts": {
-    "1795117411895-2-dome.webp": "stand"
-   },
-   "scenes": [
-    "1795117408517-0-dome.webp",
-    "1795117411895-2-dome.webp"
-   ],
-   "skip": [
-    "1795117412721-3-dome.webp"
-   ]
-  },
-  "12efb7f0-6c2d-45ce-964f-d40cbe22e789": {
-   "word": "وطن",
-   "cuts": {
-    "1790085714525-1-gemini-generated-image-y5dnhcy5dnhcy5dn.jpg": "flat"
-   },
-   "scenes": [
-    "1790085714525-1-gemini-generated-image-y5dnhcy5dnhcy5dn.jpg"
-   ],
-   "skip": []
-  },
-  "d543b3e1-5380-4218-9c3a-a1be97519111": {
-   "word": "وطن",
-   "cuts": {
-    "1790086199586-0-gemini-generated-image-g9i7myg9i7myg9i7.jpg": "flat"
-   },
-   "scenes": [
-    "1790086200228-1-gemini-generated-image-w39303w39303w393.jpg"
-   ],
-   "skip": []
-  },
-  "30d6af53-1ea9-4f4c-92ac-78539128adda": {
-   "word": "كوفية",
-   "name": "لوحة نقوش الكوفية والتراث",
-   "cuts": {
-    "1790087192144-0-gemini-generated-image-jqwritjqwritjqwr.jpg": "flat"
-   },
-   "scenes": [],
-   "skip": []
-  },
-  "09cd72b8-1723-4460-b402-e2c63d1d8608": {
-   "word": "وطن",
-   "name": "لوحة خريطة فلسطين والتراث",
-   "cuts": {
-    "1790087830917-0-gemini-generated-image-facttsfacttsfact.jpg": "flat"
-   },
-   "scenes": [],
-   "skip": []
-  },
-  "a1d1cd50-8caa-45bc-9054-9c5032b68d3d": {
-   "word": "مفتاح",
-   "cuts": {},
-   "scenes": [
-    "1789219859424-0-183.jpg",
-    "1789219859974-1-184.jpg"
-   ],
-   "skip": [
-    "1789219860221-2-185.jpg"
-   ]
-  },
-  "403b2abe-4d8e-49e6-9b56-daea73c7d5f3": {
-   "word": "فلسطين",
-   "cuts": {
-    "1794686937279-0-hattah-palestine-mirror-size.jpg": "flat"
-   },
-   "scenes": [],
-   "skip": [
-    "1794686937279-0-hattah-palestine-mirror-size.jpg"
-   ]
-  },
-  "cf456e44-9c07-4459-b83e-e6480a8fef86": {
-   "word": "القدس",
-   "cuts": {
-    "1795116711158-3-minbar.webp": "stand"
-   },
-   "scenes": [
-    "1795116710306-2-minbar.webp",
-    "1795116711158-3-minbar.webp",
-    "1795116709011-1-minbar.webp"
-   ],
-   "skip": [
-    "1795116712017-4-minbar.webp"
-   ]
-  },
-  "3572b4a1-02b8-4855-8262-1434f1371446": {
-   "word": "القدس",
-   "cuts": {
-    "1795116923643-0-steps.webp": "stand"
-   },
-   "scenes": [
-    "1795116924567-1-steps.webp",
-    "1795116923643-0-steps.webp"
-   ],
-   "skip": []
-  },
-  "0db66b99-cb7a-45a0-a2b0-0d03940ca717": {
-   "word": "القدس",
-   "cuts": {
-    "1795117048133-1-gate.webp": "stand"
-   },
-   "scenes": [
-    "1795117047125-0-gate.webp",
-    "1795117048133-1-gate.webp"
-   ],
-   "skip": [
-    "1795117049220-2-gate.webp"
-   ]
-  },
-  "9405563a-7fa2-4f2a-9d17-7b2d2e63ebbd": {
-   "word": "فلسطين",
-   "cuts": {
-    "1794688270352-0-hattah-palestine-mirror-wood-size.jpg": "flat"
-   },
-   "scenes": [],
-   "skip": [
-    "1794688270352-0-hattah-palestine-mirror-wood-size.jpg"
-   ]
-  },
-  "959cd8d5-0c49-47f6-ad45-3b914170224d": {
-   "word": "الأقصى",
-   "cuts": {
-    "1795116288835-0-model.webp": "stand"
-   },
-   "scenes": [
-    "1795116288835-0-model.webp"
-   ],
-   "skip": []
-  },
-  "1cbd9020-05e9-4fd0-8e82-12d9a351df89": {
-   "word": "تطريز",
-   "cuts": {
-    "1789220558004-4-199.jpg": "flat"
-   },
-   "scenes": [
-    "1789220557480-2-197.jpg",
-    "1789220556995-0-195.jpg",
-    "1789220558004-4-199.jpg"
-   ],
-   "skip": [
-    "1789220557696-3-198.jpg"
-   ]
-  },
-  "36836265-87fb-49e6-8afe-16c16f4d8c01": {
-   "word": "كوفية",
-   "name": "لوحة نقوش الكوفية والتراث",
-   "cuts": {
-    "1790086727222-1-chatgpt-image-22-2026-05-18-12-.jpg": "flat"
-   },
-   "scenes": [],
-   "skip": []
-  },
-  "13fbdd4d-240d-47dc-8b07-05ceeb24a78a": {
-   "word": "القدس",
-   "name": "لوحة قبة الصخرة المشرفة",
-   "cuts": {
-    "1790087510316-0-gemini-generated-image-j5je7nj5je7nj5je.jpg": "flat"
-   },
-   "scenes": [],
-   "skip": []
+  "products": {
+    "4131805d-1622-4cad-b6c7-b16fc063a6f6": {
+      "word": "تطريز",
+      "cuts": {
+        "1789215662068-0-107.jpg": "flat"
+      },
+      "scenes": [
+        "1789215662693-2-109.jpg",
+        "1789215663116-3-110.jpg",
+        "1789215662393-1-108.jpg"
+      ],
+      "skip": []
+    },
+    "80027629-c30f-4f19-baf8-dbf42b39efb8": {
+      "word": "تطريز",
+      "cuts": {
+        "1789216033780-0-117.jpg": "stand"
+      },
+      "scenes": [
+        "1789216034677-4-121.jpg",
+        "1789216034307-2-119.jpg",
+        "1789216033780-0-117.jpg"
+      ],
+      "skip": [
+        "1789216034852-5-122.jpg"
+      ]
+    },
+    "1251404f-e1cb-49bb-9ca6-3bdda5c46791": {
+      "word": "تطريز",
+      "cuts": {
+        "1789216174057-0-123.jpg": "flat"
+      },
+      "scenes": [
+        "1789216174923-2-125.jpg",
+        "1789216175302-3-126.jpg"
+      ],
+      "skip": []
+    },
+    "505c4994-a649-42c0-8dad-9af549e28ebc": {
+      "word": "تطريز",
+      "cuts": {
+        "1789216499054-2-130.jpg": "stand"
+      },
+      "scenes": [
+        "1789216499054-2-130.jpg",
+        "1789216499279-3-131.jpg",
+        "1789216498395-0-128.jpg"
+      ],
+      "skip": []
+    },
+    "1945b143-75e1-48da-ab92-23ecd290eb46": {
+      "word": "تطريز",
+      "cuts": {},
+      "scenes": [
+        "1789215887326-2-114.jpg",
+        "1789215887972-4-116.jpg",
+        "1789215887717-3-115.jpg"
+      ],
+      "skip": []
+    },
+    "0124c002-a76c-4d16-9927-155884d3ae87": {
+      "word": "لعبة",
+      "cuts": {
+        "1789217482072-1-147.jpg": "stand"
+      },
+      "scenes": [
+        "1789217482707-3-149.jpg",
+        "1789217482380-2-148.jpg"
+      ],
+      "skip": [
+        "1789217483424-6-152.jpg"
+      ]
+    },
+    "437d8759-16b5-47fa-86a3-4b97a91367f5": {
+      "word": "لعبة",
+      "cuts": {
+        "1789218851165-1-160.jpg": "flat"
+      },
+      "scenes": [
+        "1789218851615-3-162.jpg",
+        "1789218852103-4-163.jpg",
+        "1789218850749-0-159.jpg"
+      ],
+      "skip": []
+    },
+    "06cd66f9-eeb5-405d-af7e-98e869e6544a": {
+      "word": "فلسطين",
+      "cuts": {
+        "1789218596967-1-154.jpg": "stand"
+      },
+      "scenes": [
+        "1789218597728-4-157.jpg",
+        "1789218597956-5-158.jpg"
+      ],
+      "skip": [
+        "1789218597465-3-156.jpg"
+      ]
+    },
+    "e50d806b-3c56-451d-bd85-93c655a6cd3a": {
+      "word": "القدس",
+      "cuts": {
+        "1790091365281-0-gemini-generated-image-spke7sspke7sspke.jpg": "flat"
+      },
+      "scenes": [],
+      "skip": []
+    },
+    "52340bef-6a78-496c-83ef-c4aeadeee223": {
+      "word": "القدس",
+      "cuts": {
+        "1790092473875-0-puzzle-fixed.jpg": "flat"
+      },
+      "scenes": [],
+      "skip": []
+    },
+    "43d8ede6-7246-49df-abb2-c4b0bb7cfdfd": {
+      "word": "فلسطين",
+      "cuts": {},
+      "scenes": [
+        "1789221990409-0-234.jpg"
+      ],
+      "skip": []
+    },
+    "65943f50-c759-46fb-be09-8f226ea7893d": {
+      "word": "فلسطين",
+      "cuts": {},
+      "scenes": [
+        "1789222176052-0-235.jpg"
+      ],
+      "skip": []
+    },
+    "5e56d74e-878e-4d9e-857a-2dadfc51c595": {
+      "word": "فلسطين",
+      "cuts": {},
+      "scenes": [
+        "1789222282441-0-236.jpg"
+      ],
+      "skip": []
+    },
+    "2d84d92b-b899-4efe-adb0-dc9b60a8c793": {
+      "word": "مفتاح",
+      "name": "بروش خريطة فلسطين والمفتاح",
+      "cuts": {},
+      "scenes": [
+        "1789222457354-0-237.jpg"
+      ],
+      "skip": []
+    },
+    "b05f9a0d-7f9c-457d-9080-b6671747f2d4": {
+      "word": "قهوة",
+      "cuts": {},
+      "scenes": [
+        "1789205146226-1-13.webp",
+        "1789205148039-7-10.webp",
+        "1789205146946-3-6.webp",
+        "1789205145671-0-12.webp",
+        "1789205147746-6-9.webp"
+      ],
+      "skip": [
+        "1789205146533-2-5.webp",
+        "1789205147163-4-7.webp",
+        "1789205147356-5-8.webp",
+        "1789205148263-8-11.webp"
+      ]
+    },
+    "76979922-6bbb-4df2-a221-b1dd62b9a1ce": {
+      "word": "شاي",
+      "cuts": {},
+      "scenes": [
+        "1789205361409-1-15.webp",
+        "1789205361095-0-14.webp",
+        "1789205361894-3-17.webp",
+        "1789205361665-2-16.webp"
+      ],
+      "skip": []
+    },
+    "ca472327-ded4-457b-b8fc-55fca6d38048": {
+      "word": "قهوة",
+      "cuts": {},
+      "scenes": [
+        "1789204251292-1-2.webp"
+      ],
+      "skip": [
+        "1789204250746-0-1.webp",
+        "1789204251570-2-3.webp"
+      ]
+    },
+    "20a7ae65-a612-4008-b85e-34a23a8624e4": {
+      "word": "ثوب",
+      "cuts": {
+        "1789225631909-2-276.jpg": "person"
+      },
+      "scenes": [],
+      "skip": []
+    },
+    "b51c9de4-9118-45b8-b514-8a40afc303a3": {
+      "word": "ثوب",
+      "cuts": {
+        "1789226475019-4-289.jpg": "person"
+      },
+      "scenes": [
+        "1789226474499-3-288.jpg"
+      ],
+      "skip": [
+        "1789226475481-5-290.jpg"
+      ]
+    },
+    "779339d4-3682-433b-9513-6ecd32ff0250": {
+      "word": "ثوب",
+      "cuts": {
+        "1789226664617-0-291.jpg": "full"
+      },
+      "scenes": [
+        "1789226666155-4-295.jpg"
+      ],
+      "skip": [
+        "1789226666472-5-296.jpg"
+      ]
+    },
+    "2b4e7312-ba7a-455b-84b1-997e7951e233": {
+      "word": "ثوب",
+      "cuts": {
+        "1789226948345-0-297.jpg": "full"
+      },
+      "scenes": [],
+      "skip": [
+        "1789226949582-3-300.jpg"
+      ]
+    },
+    "397984b4-bf9c-4f2b-b6e0-529786b43d3e": {
+      "word": "ثوب",
+      "cuts": {
+        "1789227168586-0-301.jpg": "full"
+      },
+      "scenes": [],
+      "skip": [
+        "1789227169976-3-304.jpg"
+      ]
+    },
+    "c73bd86c-3b2e-4f41-ad92-edfa5aaa05a3": {
+      "word": "ثوب",
+      "cuts": {
+        "1789226254274-6-280.jpg": "person"
+      },
+      "scenes": [
+        "1789226253985-5-279.jpg"
+      ],
+      "skip": [
+        "1789226255282-9-284.jpg"
+      ]
+    },
+    "fc052f64-5f23-4768-b103-c811c54774fb": {
+      "word": "ثوب",
+      "cuts": {
+        "1789225487499-0-270.jpg": "full"
+      },
+      "scenes": [],
+      "skip": []
+    },
+    "ae5fd675-c487-4496-a461-f74f2771c056": {
+      "word": "زيتون",
+      "name": "مجسم خريطة فلسطين وغصن الزيتون",
+      "cuts": {
+        "1789223762932-2-259.jpg": "stand"
+      },
+      "scenes": [],
+      "skip": [
+        "1789223763433-4-261.jpg"
+      ]
+    },
+    "1673d5e9-2ed6-4849-8c0e-9dbf8c56080a": {
+      "word": "وطن",
+      "cuts": {
+        "1789227665493-0-305.jpg": "stand"
+      },
+      "scenes": [],
+      "skip": []
+    },
+    "c7bcf2be-c907-4409-8968-4529f1673dd5": {
+      "word": "الأقصى",
+      "cuts": {
+        "1795113692557-0-model-1.webp": "stand"
+      },
+      "scenes": [],
+      "skip": []
+    },
+    "a3b9cbda-651d-45ba-8de9-afa78cb7a029": {
+      "word": "الأقصى",
+      "cuts": {
+        "1795115117929-0-hattah-aqsa-olive.jpg": "stand"
+      },
+      "scenes": [
+        "1795115117929-0-hattah-aqsa-olive.jpg"
+      ],
+      "skip": []
+    },
+    "7b167484-0ef9-4342-89b6-4c3000d8f6ff": {
+      "word": "فلسطين",
+      "cuts": {
+        "1789220381025-0-194.jpg": "stand"
+      },
+      "scenes": [],
+      "skip": []
+    },
+    "9676101b-0c2d-4681-8f50-d581e7063a7c": {
+      "word": "شال",
+      "cuts": {
+        "1789220688506-0-201.jpg": "person"
+      },
+      "scenes": [
+        "1789220688787-1-202.jpg",
+        "1789220689033-2-203.jpg"
+      ],
+      "skip": []
+    },
+    "e64dba65-a350-4173-8481-e50b1336dd3f": {
+      "word": "شال",
+      "cuts": {
+        "1789220818525-1-207.jpg": "person"
+      },
+      "scenes": [
+        "1789220818753-2-208.jpg"
+      ],
+      "skip": []
+    },
+    "4604e419-0682-4dfd-abee-7b36a42b67a5": {
+      "word": "كوفية",
+      "cuts": {
+        "1789205685761-4-22.webp": "person",
+        "1789205684592-0-18.webp": "person"
+      },
+      "scenes": [],
+      "skip": []
+    },
+    "b4a9dc3d-a215-4b13-a14e-6c810d72a859": {
+      "word": "كوفية",
+      "cuts": {
+        "1789205977395-1-31.webp": "person",
+        "1789205978068-2-32.webp": "person"
+      },
+      "scenes": [
+        "1789205978304-3-33.webp"
+      ],
+      "skip": []
+    },
+    "791f1cc4-2978-4433-84ad-e0f9add2ac69": {
+      "word": "كوفية",
+      "cuts": {
+        "1789205858069-6-27.webp": "person"
+      },
+      "scenes": [],
+      "skip": [
+        "1789205856053-0-28.webp"
+      ]
+    },
+    "a8935475-5f76-4e43-b0fe-315763cdff8c": {
+      "word": "فلسطين",
+      "cuts": {},
+      "scenes": [
+        "1789221325122-2-219.jpg",
+        "1789221324500-0-217.jpg",
+        "1789221324766-1-218.jpg"
+      ],
+      "skip": []
+    },
+    "3753bd71-2027-49a9-9c9e-a5a159b94ed8": {
+      "word": "فلسطين",
+      "cuts": {
+        "1789221561846-6-226.jpg": "flat"
+      },
+      "scenes": [
+        "1789221561650-5-225.jpg",
+        "1789221561322-3-223.jpg"
+      ],
+      "skip": [
+        "1789221559882-0-220.jpg",
+        "1789221560532-1-221.jpg",
+        "1789221561041-2-222.jpg",
+        "1789221561497-4-224.jpg"
+      ]
+    },
+    "c02ab178-3210-4931-ac22-335e6ede8a15": {
+      "word": "هدية",
+      "cuts": {},
+      "scenes": [
+        "1789220038870-3-189.jpg",
+        "1789220038010-0-186.jpg",
+        "1789220038624-2-188.jpg"
+      ],
+      "skip": []
+    },
+    "93d14ddf-7dfe-4d94-b2f9-bb138e7c6b9c": {
+      "word": "فلسطين",
+      "cuts": {},
+      "scenes": [
+        "1789221021250-1-212.jpg",
+        "1789221020959-0-211.jpg"
+      ],
+      "skip": [
+        "1789221021442-2-213.jpg"
+      ]
+    },
+    "f710cb47-b6d7-48c7-911c-22544c70b76e": {
+      "word": "كوفية",
+      "cuts": {},
+      "scenes": [
+        "1789221116592-1-215.jpg",
+        "1789221116302-0-214.jpg"
+      ],
+      "skip": [
+        "1789221116835-2-216.jpg"
+      ]
+    },
+    "2469ac40-bf6e-42c7-a400-ffdb331f4642": {
+      "word": "ذهب",
+      "cuts": {},
+      "scenes": [
+        "1789221723442-0-228.jpg",
+        "1789221723732-1-227.jpg"
+      ],
+      "skip": [
+        "1789221724007-2-229.jpg"
+      ]
+    },
+    "b2d8bcd1-16b7-49fb-9a3a-3d0fe6e8af76": {
+      "word": "مفتاح",
+      "name": "قلادة خريطة فلسطين والمفتاح",
+      "cuts": {},
+      "scenes": [
+        "1789221852342-0-230.jpg",
+        "1789221852597-1-231.jpg",
+        "1789221852815-2-232.jpg"
+      ],
+      "skip": [
+        "1789221853179-3-233.jpg"
+      ]
+    },
+    "8fafc9d5-1732-4fad-9c26-ebc052ff432f": {
+      "word": "ذهب",
+      "cuts": {},
+      "scenes": [
+        "1789222713656-3-241.jpg"
+      ],
+      "skip": [
+        "1789222712434-0-238.jpg",
+        "1789222713050-1-239.jpg",
+        "1789222713412-2-240.jpg",
+        "1789222713923-4-242.jpg"
+      ]
+    },
+    "aa089056-d8ec-44a0-88fa-1aa8ce63979c": {
+      "word": "هدية",
+      "cuts": {},
+      "scenes": [
+        "1789220216000-3-193.jpg",
+        "1789220214934-0-190.jpg",
+        "1789220215813-2-192.jpg"
+      ],
+      "skip": []
+    },
+    "345bbd25-e303-44d9-8b14-9aa29231443e": {
+      "word": "فلسطين",
+      "cuts": {
+        "1790341322467-3-gemini-generated-image-kvbzockvbzockvbz.jpg": "flat",
+        "1790344974418-1-gemini-generated-image-7rubcq7rubcq7rub.jpg": "flat",
+        "1790341321797-2-gemini-generated-image-ea7kw8ea7kw8ea7k.jpg": "flat",
+        "1790344973824-0-gemini-generated-image-e4r5rze4r5rze4r5.jpg": "flat"
+      },
+      "scenes": [],
+      "skip": []
+    },
+    "1ba02983-69e7-4960-88f6-ff2c586bea20": {
+      "word": "فلسطين",
+      "cuts": {
+        "1790342077630-2-hattah-hoodie-front-black.jpg": "flat",
+        "1790342078292-3-hattah-hoodie-back-black.jpg": "flat",
+        "1790344998715-0-hattah-hoodie-front.jpg": "flat",
+        "1790344999284-1-hattah-hoodie-back.jpg": "flat"
+      },
+      "scenes": [],
+      "skip": []
+    },
+    "495de6f1-032a-471c-9ed6-dff3a00b05e9": {
+      "word": "فلسطين",
+      "cuts": {
+        "1790344472710-1-gemini-generated-image-7rubcq7rubcq7rub.jpg": "flat",
+        "1790344955323-1-gemini-generated-image-kvbzockvbzockvbz.jpg": "flat"
+      },
+      "scenes": [],
+      "skip": []
+    },
+    "31db6155-416b-4820-9bec-c0e0ec815fa2": {
+      "word": "فلسطين",
+      "cuts": {
+        "1790344890231-1-gemini-generated-image-d0kx5pd0kx5pd0kx.jpg": "flat",
+        "1790344890980-3-gemini-generated-image-w46kjbw46kjbw46k.jpg": "flat"
+      },
+      "scenes": [],
+      "skip": []
+    },
+    "31ac2a2b-eb89-44bc-ab98-f599cfe0f88a": {
+      "word": "كوفية",
+      "cuts": {
+        "1798714200762-0-hattah-hoodie-kufiya-back.jpg": "flat",
+        "1798714201867-1-hattah-hoodie-kufiya-front.jpg": "flat"
+      },
+      "scenes": [],
+      "skip": [
+        "1798714203506-2-hattah-hoodie-kufiya.jpg"
+      ]
+    },
+    "334b78e9-64e5-417d-96b2-2452f3ba6de7": {
+      "word": "كوفية",
+      "cuts": {
+        "1798714233027-1-hattah-hoodie-crescent-back.jpg": "flat",
+        "1798714232048-0-hattah-hoodie-crescent-front.jpg": "flat"
+      },
+      "scenes": [],
+      "skip": [
+        "1798714233717-2-hattah-hoodie-crescent.jpg"
+      ]
+    },
+    "54709828-4b4e-402f-ba50-aecc493ef4d3": {
+      "word": "فلسطين",
+      "cuts": {
+        "1789824544728-0-gemini-generated-image-eap7pweap7pweap7.jpg": "flat"
+      },
+      "scenes": [],
+      "skip": []
+    },
+    "2663a285-d2c7-4996-99e4-e7470c0b94e1": {
+      "word": "وطن",
+      "cuts": {
+        "1789821021123-1-gemini-generated-image-o2kl6qo2kl6qo2kl.jpg": "flat",
+        "1789821020393-0-gemini-generated-image-rxjqgbrxjqgbrxjq.jpg": "flat"
+      },
+      "scenes": [],
+      "skip": []
+    },
+    "4d33bbab-1908-49e1-a687-9c5191be971f": {
+      "word": "فلسطين",
+      "cuts": {
+        "1790344655136-2-hattah-hoodie-front.jpg": "flat",
+        "1790344921111-0-hattah-hoodie-front-black.jpg": "flat"
+      },
+      "scenes": [],
+      "skip": []
+    },
+    "13512047-b586-4262-a134-a0bbbd9cbc50": {
+      "word": "فلسطين",
+      "cuts": {
+        "1790342388339-3-gemini-generated-image-w46kjbw46kjbw46k.jpg": "flat",
+        "1790345018821-1-gemini-generated-image-d0kx5pd0kx5pd0kx.jpg": "flat"
+      },
+      "scenes": [],
+      "skip": []
+    },
+    "bbb813ed-bace-40e0-b49d-e651763b6753": {
+      "word": "فلسطين",
+      "cuts": {
+        "1798588068718-0-falastiniya-black-hoodie.jpg": "flat"
+      },
+      "scenes": [],
+      "skip": []
+    },
+    "9de0779e-e25e-4252-b348-3321c16ae3f1": {
+      "word": "فلسطين",
+      "cuts": {
+        "1790357472701-1-gemini-generated-image-tz0hbgtz0hbgtz0h-1-.jpg": "flat",
+        "1790357471719-0-gemini-generated-image-gneelsgneelsgnee.jpg": "flat"
+      },
+      "scenes": [],
+      "skip": []
+    },
+    "608068c3-a704-4117-a5eb-dcdf0d861933": {
+      "word": "سماقية",
+      "cuts": {},
+      "scenes": [
+        "1789378634339-0-22.jpg"
+      ],
+      "skip": []
+    },
+    "c0838d7d-fdd6-4845-9700-da0742df80c5": {
+      "word": "خبز",
+      "cuts": {
+        "1789379903307-0-chatgpt-image-14-2026-12-55-03-.jpg": "stand"
+      },
+      "scenes": [],
+      "skip": []
+    },
+    "6c77242e-c0cb-47ef-bf62-6c497498ab6d": {
+      "word": "مفتول",
+      "cuts": {
+        "1789376799399-0--.jpg": "stand"
+      },
+      "scenes": [],
+      "skip": []
+    },
+    "2633101a-44fc-41a9-9e1a-b3f7995824d9": {
+      "word": "دوالي",
+      "cuts": {
+        "1789377090169-0-chatgpt-image-14-2026-12-08-45-.jpg": "stand"
+      },
+      "scenes": [],
+      "skip": []
+    },
+    "4f4505f7-1c2a-4926-9afa-16a37a6c5d2e": {
+      "word": "دوالي",
+      "cuts": {
+        "1789377272513-0-chatgpt-image-14-2026-12-08-45-.jpg": "stand"
+      },
+      "scenes": [],
+      "skip": []
+    },
+    "e6a24289-13c3-48c6-a439-7f24e43127a6": {
+      "word": "حلوى",
+      "cuts": {
+        "1789380488848-0-chatgpt-image-14-2026-01-05-13-.jpg": "stand"
+      },
+      "scenes": [],
+      "skip": []
+    },
+    "7e088c56-1aad-432b-abc1-52e46001493b": {
+      "word": "حلوى",
+      "cuts": {
+        "1789638661829-0-gemini-generated-image-634x62634x62634x.jpg": "stand"
+      },
+      "scenes": [],
+      "skip": []
+    },
+    "1d7f4e8d-ec95-4406-84f7-c832d7e53390": {
+      "word": "حلوى",
+      "cuts": {
+        "1798712999289-1-hattah-cake-lily-light.jpg": "stand"
+      },
+      "scenes": [],
+      "skip": []
+    },
+    "b75cb368-b0c4-4cd1-af3b-129bd8aeab23": {
+      "word": "حلوى",
+      "cuts": {
+        "1798712643530-1-hattah-cake-velvet-olive.jpg": "stand"
+      },
+      "scenes": [],
+      "skip": [
+        "1798712642775-0-hattah-cake-velvet-light.jpg"
+      ]
+    },
+    "33168eb6-11f5-4e58-b7e8-4e8cdbd28bf1": {
+      "word": "حلوى",
+      "cuts": {
+        "1789380186989-0-chatgpt-image-14-2026-01-02-09-.jpg": "stand"
+      },
+      "scenes": [],
+      "skip": []
+    },
+    "16215590-8b40-439f-94cc-c3ab820954a4": {
+      "word": "حلوى",
+      "cuts": {
+        "1794737968023-1-hattah-flan-olive.jpg": "stand"
+      },
+      "scenes": [],
+      "skip": [
+        "1794737967190-0-hattah-flan-light.jpg"
+      ]
+    },
+    "5ede8e32-6e6a-42bc-a7e8-6e684ee0f59d": {
+      "word": "تطريز",
+      "name": "شال كتف مطرّز أسود وأحمر",
+      "cuts": {
+        "1789206374395-5-52.webp": "person",
+        "1789206372673-0-47.webp": "person",
+        "1789206373039-1-48.webp": "person"
+      },
+      "scenes": [
+        "1789206374069-4-51.webp"
+      ],
+      "skip": []
+    },
+    "880c4518-56ef-4d6f-bba2-c350fac41391": {
+      "word": "تطريز",
+      "name": "شال كتف مطرّز أسود وذهبي",
+      "cuts": {
+        "1789206252316-4-45.webp": "person",
+        "1789206251241-2-43.webp": "person"
+      },
+      "scenes": [
+        "1789206251658-3-44.webp"
+      ],
+      "skip": []
+    },
+    "e6740cd7-b8d1-401b-a756-09d37de2fbba": {
+      "word": "تطريز",
+      "name": "شال كتف مطرّز ذهبي وبرتقالي",
+      "cuts": {
+        "1789206123511-0-35.webp": "person",
+        "1789206124318-2-37.webp": "full"
+      },
+      "scenes": [],
+      "skip": []
+    },
+    "66723fa5-431f-44d2-917d-51ff711da4d4": {
+      "word": "تطريز",
+      "name": "شال أسود بشرابات مطرّزة",
+      "cuts": {
+        "1789208860100-5-58.jpg": "person",
+        "1789208858078-1-55.jpg": "person"
+      },
+      "scenes": [
+        "1789208860610-6-59.jpg",
+        "1789208859127-3-56.jpg"
+      ],
+      "skip": []
+    },
+    "fd43ceb7-a796-4581-936a-68295d4be992": {
+      "word": "فلسطين",
+      "cuts": {},
+      "scenes": [
+        "1789222901977-1-245.jpg",
+        "1789222901679-0-244.jpg"
+      ],
+      "skip": []
+    },
+    "5d5cdc66-ef54-4fb9-96d2-7f26b8a47b19": {
+      "word": "القدس",
+      "cuts": {},
+      "scenes": [
+        "1789223006417-0-247.jpg",
+        "1789223006651-1-248.jpg"
+      ],
+      "skip": [
+        "1789223006843-2-249.jpg"
+      ]
+    },
+    "3519200d-f158-4336-ba64-6d47747c9402": {
+      "word": "فلسطين",
+      "cuts": {
+        "1789223512098-1-255.jpg": "flat"
+      },
+      "scenes": [
+        "1789223512305-2-256.jpg",
+        "1789223511840-0-254.jpg"
+      ],
+      "skip": []
+    },
+    "b0cdb3b3-ea6a-4b55-98cd-dcd521d54134": {
+      "word": "فلسطين",
+      "cuts": {},
+      "scenes": [
+        "1789223213569-2-252.jpg",
+        "1789223213092-0-250.jpg"
+      ],
+      "skip": [
+        "1789223213822-3-253.jpg"
+      ]
+    },
+    "5bfb5647-36cc-446c-87a0-b2919406760d": {
+      "word": "فلسطين",
+      "cuts": {
+        "1789219129021-1-170.jpg": "flat"
+      },
+      "scenes": [
+        "1789219128657-0-169.jpg",
+        "1789219129021-1-170.jpg",
+        "1789219129349-2-171.jpg"
+      ],
+      "skip": [
+        "1789219130932-6-175.jpg"
+      ]
+    },
+    "d8e0cc2d-6c21-46bb-96e0-2ce71a30a6c0": {
+      "word": "تطريز",
+      "cuts": {
+        "1789219407819-4-182.jpg": "flat"
+      },
+      "scenes": [
+        "1789219406543-1-179.jpg",
+        "1789219406211-0-178.jpg"
+      ],
+      "skip": [
+        "1789219407207-2-180.jpg"
+      ]
+    },
+    "961795a2-533b-454f-b161-be028c48e75b": {
+      "word": "فلسطين",
+      "cuts": {},
+      "scenes": [
+        "1789224523876-0-266.jpg",
+        "1789224524337-2-268.jpg",
+        "1789224524172-1-267.jpg"
+      ],
+      "skip": [
+        "1789224524492-3-269.jpg"
+      ]
+    },
+    "fb45cc71-c207-4d43-898b-6737c7ee9651": {
+      "word": "القدس",
+      "cuts": {
+        "1795117216102-2-arches.webp": "stand"
+      },
+      "scenes": [
+        "1795117216102-2-arches.webp",
+        "1795117215245-1-arches.webp",
+        "1795117213795-0-arches.webp"
+      ],
+      "skip": [
+        "1795117217011-3-arches.webp",
+        "1795117217966-4-arches.webp"
+      ]
+    },
+    "e2bcc176-357f-45ae-8270-f4d8c6649aad": {
+      "word": "القدس",
+      "cuts": {},
+      "scenes": [
+        "1795117408517-0-dome.webp",
+        "1795117411895-2-dome.webp"
+      ],
+      "skip": [
+        "1795117412721-3-dome.webp"
+      ]
+    },
+    "12efb7f0-6c2d-45ce-964f-d40cbe22e789": {
+      "word": "وطن",
+      "cuts": {
+        "1790085714525-1-gemini-generated-image-y5dnhcy5dnhcy5dn.jpg": "flat"
+      },
+      "scenes": [
+        "1790085714525-1-gemini-generated-image-y5dnhcy5dnhcy5dn.jpg"
+      ],
+      "skip": []
+    },
+    "d543b3e1-5380-4218-9c3a-a1be97519111": {
+      "word": "وطن",
+      "cuts": {
+        "1790086199586-0-gemini-generated-image-g9i7myg9i7myg9i7.jpg": "flat"
+      },
+      "scenes": [
+        "1790086200228-1-gemini-generated-image-w39303w39303w393.jpg"
+      ],
+      "skip": []
+    },
+    "30d6af53-1ea9-4f4c-92ac-78539128adda": {
+      "word": "كوفية",
+      "name": "لوحة نقوش الكوفية والتراث",
+      "cuts": {},
+      "scenes": [],
+      "skip": []
+    },
+    "09cd72b8-1723-4460-b402-e2c63d1d8608": {
+      "word": "وطن",
+      "name": "لوحة خريطة فلسطين والتراث",
+      "cuts": {
+        "1790087830917-0-gemini-generated-image-facttsfacttsfact.jpg": "flat"
+      },
+      "scenes": [],
+      "skip": []
+    },
+    "a1d1cd50-8caa-45bc-9054-9c5032b68d3d": {
+      "word": "مفتاح",
+      "cuts": {},
+      "scenes": [
+        "1789219859424-0-183.jpg",
+        "1789219859974-1-184.jpg"
+      ],
+      "skip": [
+        "1789219860221-2-185.jpg"
+      ]
+    },
+    "403b2abe-4d8e-49e6-9b56-daea73c7d5f3": {
+      "word": "فلسطين",
+      "cuts": {
+        "1794686937279-0-hattah-palestine-mirror-size.jpg": "flat"
+      },
+      "scenes": [],
+      "skip": [
+        "1794686937279-0-hattah-palestine-mirror-size.jpg"
+      ]
+    },
+    "cf456e44-9c07-4459-b83e-e6480a8fef86": {
+      "word": "القدس",
+      "cuts": {},
+      "scenes": [
+        "1795116710306-2-minbar.webp",
+        "1795116711158-3-minbar.webp",
+        "1795116709011-1-minbar.webp"
+      ],
+      "skip": [
+        "1795116712017-4-minbar.webp"
+      ]
+    },
+    "3572b4a1-02b8-4855-8262-1434f1371446": {
+      "word": "القدس",
+      "cuts": {
+        "1795116923643-0-steps.webp": "stand"
+      },
+      "scenes": [
+        "1795116924567-1-steps.webp",
+        "1795116923643-0-steps.webp"
+      ],
+      "skip": []
+    },
+    "0db66b99-cb7a-45a0-a2b0-0d03940ca717": {
+      "word": "القدس",
+      "cuts": {
+        "1795117048133-1-gate.webp": "stand"
+      },
+      "scenes": [
+        "1795117047125-0-gate.webp",
+        "1795117048133-1-gate.webp"
+      ],
+      "skip": [
+        "1795117049220-2-gate.webp"
+      ]
+    },
+    "9405563a-7fa2-4f2a-9d17-7b2d2e63ebbd": {
+      "word": "فلسطين",
+      "cuts": {
+        "1794688270352-0-hattah-palestine-mirror-wood-size.jpg": "flat"
+      },
+      "scenes": [],
+      "skip": [
+        "1794688270352-0-hattah-palestine-mirror-wood-size.jpg"
+      ]
+    },
+    "959cd8d5-0c49-47f6-ad45-3b914170224d": {
+      "word": "الأقصى",
+      "cuts": {},
+      "scenes": [
+        "1795116288835-0-model.webp"
+      ],
+      "skip": []
+    },
+    "1cbd9020-05e9-4fd0-8e82-12d9a351df89": {
+      "word": "تطريز",
+      "cuts": {},
+      "scenes": [
+        "1789220557480-2-197.jpg",
+        "1789220556995-0-195.jpg",
+        "1789220558004-4-199.jpg"
+      ],
+      "skip": [
+        "1789220557696-3-198.jpg"
+      ]
+    },
+    "36836265-87fb-49e6-8afe-16c16f4d8c01": {
+      "word": "كوفية",
+      "name": "لوحة نقوش الكوفية والتراث",
+      "cuts": {
+        "1790086727222-1-chatgpt-image-22-2026-05-18-12-.jpg": "flat"
+      },
+      "scenes": [],
+      "skip": []
+    },
+    "13fbdd4d-240d-47dc-8b07-05ceeb24a78a": {
+      "word": "القدس",
+      "name": "لوحة قبة الصخرة المشرفة",
+      "cuts": {
+        "1790087510316-0-gemini-generated-image-j5je7nj5je7nj5je.jpg": "flat"
+      },
+      "scenes": [],
+      "skip": []
+    }
   }
- }
 }

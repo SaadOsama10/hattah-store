@@ -4,7 +4,7 @@
 import { mkdirSync, writeFileSync } from "node:fs";
 import { loadEnv } from "./env.js";
 import { getSupabase } from "./db.js";
-import { ReelRenderer } from "./render/reel.js";
+import { ReelRenderer } from "./render/archive/reel.js";
 import { placeholderDesign } from "./captions.js";
 import { effectivePrice, sortedImages } from "./products.js";
 import { musicStartFor, pickTrack, trackFile, tracks } from "./music.js";

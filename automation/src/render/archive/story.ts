@@ -3,9 +3,9 @@ import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { buildHtml } from "./templates.js";
-import { SIZES, layoutTemplate, type RenderRequest, type Renderer } from "./render.js";
-import { ffmpegBin } from "../ffmpeg.js";
-import { log } from "../time.js";
+import { SIZES, layoutTemplate, type RenderRequest, type Renderer } from "../render.js";
+import { ffmpegBin } from "../../ffmpeg.js";
+import { log } from "../../time.js";
 
 export const STORY_SECONDS = 7;
 export const STORY_FPS = 30;

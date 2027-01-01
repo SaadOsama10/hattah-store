@@ -1,4 +1,4 @@
-import type { Angle, DesignCopy, PostType } from "../types.js";
+import type { Angle, DesignCopy, PostType } from "../../types.js";
 
 export interface TemplateInput {
   /** Carousel hero slide: adds the "اسحب للمزيد" cue and the arc that continues onto slide 2. */

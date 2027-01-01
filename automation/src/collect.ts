@@ -4,7 +4,7 @@
 import { loadEnv } from "./env.js";
 import { getSupabase } from "./db.js";
 import { Renderer } from "./render/render.js";
-import { ReelRenderer } from "./render/reel.js";
+import { ReelRenderer } from "./render/archive/reel.js";
 import { istanbulDate, log, slotToUtc } from "./time.js";
 import { completePost, loadCategories, loadProduct, loadRecentTexts, loadSettings } from "./pipeline.js";
 import { checkCaptionJson, makeDuplicateChecker, parseModelText, recordUsage, usageLog, type CaptionJson, type CaptionMode } from "./captions.js";

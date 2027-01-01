@@ -1,11 +1,11 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { Renderer } from "./render/render.js";
-import { ReelRenderer, REEL_SECONDS } from "./render/reel.js";
+import { ReelRenderer, REEL_SECONDS } from "./render/archive/reel.js";
 import { chooseTrack, musicStartFor, trackFile, tracks, type Track } from "./music.js";
-import { STORY_SECONDS, renderStoryVideo } from "./render/story.js";
+import { STORY_SECONDS, renderStoryVideo } from "./render/archive/story.js";
 import { CTA_POOL, POR_CTA_INDEX, ctaIndexOf, generateCaption, resultFromJson, type CaptionJson, type CaptionMode } from "./captions.js";
 import { buildTagSet, countRecentUse, parseTags } from "./hashtags.js";
-import { renderDetailsSlide, renderPhotoSlide } from "./render/carousel.js";
+import { renderDetailsSlide, renderPhotoSlide } from "./render/archive/carousel.js";
 import { classicDesign, reelSeconds, renderCarousel, renderFeed, renderReel, renderStory, type DesignInput, type DesignPlan, type Theme } from "./render/design.js";
 import { SOCIAL_BUCKET } from "./db.js";
 import { effectivePrice, sortedImages } from "./products.js";

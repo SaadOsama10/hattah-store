@@ -4,7 +4,7 @@
 import { loadEnv } from "./env.js";
 import { getSupabase } from "./db.js";
 import { Renderer } from "./render/render.js";
-import { ReelRenderer } from "./render/reel.js";
+import { ReelRenderer } from "./render/archive/reel.js";
 import { log } from "./time.js";
 import { applyManualParams, buildCarouselAssets, buildPostAssets, buildReelAssets, loadCategories, loadProduct, loadSettings, manualTrack } from "./pipeline.js";
 import { usageLog } from "./captions.js";
