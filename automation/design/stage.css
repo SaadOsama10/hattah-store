@@ -1,0 +1,18 @@
+@font-face{font-family:Rakkas;src:url(fonts/rakkas-arabic-400-normal.woff2)}
+@font-face{font-family:Kufi;font-weight:900;src:url(fonts/noto-kufi-arabic-arabic-900-normal.woff2)}
+@font-face{font-family:Plex;font-weight:500;src:url(fonts/ibm-plex-sans-arabic-arabic-500-normal.woff2);unicode-range:U+0600-06FF,U+200C-200F}
+@font-face{font-family:Plex;font-weight:600;src:url(fonts/ibm-plex-sans-arabic-arabic-600-normal.woff2);unicode-range:U+0600-06FF,U+200C-200F}
+@font-face{font-family:Plex;font-weight:500;src:url(fonts/ibm-plex-sans-arabic-latin-500-normal.woff2);unicode-range:U+0000-00FF,U+2010-2027}
+@font-face{font-family:Plex;font-weight:600;src:url(fonts/ibm-plex-sans-arabic-latin-600-normal.woff2);unicode-range:U+0000-00FF,U+2010-2027}
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{background:#000;overflow:hidden;font-family:Plex;font-weight:500}
+#stage{position:relative;overflow:hidden;transform-origin:0 0}
+#stage *{position:absolute}
+.fill{inset:0}
+.cloth{background-image:url(assets/linen.jpg);background-size:1080px 1920px;mix-blend-mode:multiply;filter:brightness(1.27)}
+.light{background:radial-gradient(90% 70% at 22% 12%,rgba(255,246,220,.34),rgba(255,246,220,0) 70%),radial-gradient(120% 100% at 30% 30%,rgba(0,0,0,0) 55%,rgba(18,10,2,.30))}
+.ink{font-family:Rakkas;white-space:nowrap;line-height:1;direction:rtl}
+.t{white-space:nowrap;line-height:1.25}
+.logo{border-radius:50%;background-size:cover;background-image:url(assets/logo.jpg);box-shadow:0 2px 4px rgba(20,10,2,.35),0 8px 18px rgba(20,10,2,.28)}
+.ltr{direction:ltr;unicode-bidi:isolate;position:static!important;display:inline-block}
+.photo{background-size:cover}

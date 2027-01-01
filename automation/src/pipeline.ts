@@ -6,9 +6,10 @@ import { STORY_SECONDS, renderStoryVideo } from "./render/story.js";
 import { CTA_POOL, POR_CTA_INDEX, ctaIndexOf, generateCaption, resultFromJson, type CaptionJson, type CaptionMode } from "./captions.js";
 import { buildTagSet, countRecentUse, parseTags } from "./hashtags.js";
 import { renderDetailsSlide, renderPhotoSlide } from "./render/carousel.js";
+import { classicDesign, reelSeconds, renderCarousel, renderFeed, renderReel, renderStory, type DesignInput, type DesignPlan, type Theme } from "./render/design.js";
 import { SOCIAL_BUCKET } from "./db.js";
 import { effectivePrice, sortedImages } from "./products.js";
-import { ANGLES, type Angle, type DesignText, type ManualParams, type ProductRecord, type SocialPostRow, type SocialSettings } from "./types.js";
+import { ANGLES, type Angle, type DesignCopy, type ManualParams, type ProductRecord, type SocialPostRow, type SocialSettings } from "./types.js";
 import { log } from "./time.js";
 
 export const PRODUCT_SELECT =
@@ -275,6 +276,12 @@ export async function pickProducts(
   return picks;
 }
 
+/** What a re-render does with the look: `keep` = exactly the same one (new music only), `change` = any other composition. */
+export type LookMode = "keep" | "change";
+const look = (design: SocialPostRow["design"], mode?: LookMode): Pick<DesignInput, "keep" | "avoidComp"> =>
+  !design?.comp ? {} : mode === "keep" ? { keep: { comp: design.comp, theme: design.theme as Theme } } : mode === "change" ? { avoidComp: design.comp } : {};
+const withPlan = (copy: DesignCopy, plan: DesignPlan) => ({ headline: copy.headline, subline: copy.subline, comp: plan.comp, theme: plan.theme });
+
 /** Renders the image, uploads it to the public bucket, and (for feed posts)
  * writes the caption. Returns the fields to save on the row. */
 export async function buildPostAssets(
@@ -287,7 +294,7 @@ export async function buildPostAssets(
   what: { image: boolean; caption: boolean },
   precomputed?: CaptionJson,
   /** Manual posts: use the first chosen photo as is (no "second photo for stories" rule) and a chosen music track. */
-  manual: { firstPhoto?: boolean; track?: Track } = {},
+  manual: { firstPhoto?: boolean; track?: Track; look?: LookMode } = {},
 ): Promise<Partial<SocialPostRow>> {
   const categoryAr = cats.get(product.category)?.label_ar ?? "";
   const out: Partial<SocialPostRow> = {};
@@ -317,6 +324,9 @@ export async function buildPostAssets(
   }
 
   if (what.image) {
+    const copy: DesignCopy = { headline: design.headline ?? "", subline: design.subline ?? "" };
+    const scheduledAt = (post as { scheduled_at?: string }).scheduled_at ?? null;
+    const input: DesignInput = { id: post.id, type: post.post_type, scheduledAt, product, text: copy, storeUrl: settings.store_url, ...look(post.design, manual.look) };
     const price = effectivePrice(product);
     const req = {
       type: post.post_type,
@@ -344,13 +354,30 @@ export async function buildPostAssets(
       const track = manual.track ?? (await chooseTrack(sb, (post as { scheduled_at?: string }).scheduled_at ?? null, post.id, "story"));
       const musicFile = await trackFile(sb, track);
       const start = musicStartFor(track, [...post.id].reduce((a, c) => a + c.charCodeAt(0), 0), STORY_SECONDS);
-      const { video, cover } = await renderStoryVideo(renderer, req, musicFile, start);
+      let video: Buffer, cover: Buffer;
+      if (classicDesign()) ({ video, cover } = await renderStoryVideo(renderer, req, musicFile, start));
+      else {
+        const r = await renderStory(sb, input, { file: musicFile, start });
+        [video, cover] = [r.video!, r.cover];
+        out.design = withPlan(copy, r.plan);
+      }
       out.video_url = await upload("mp4", video, "video/mp4");
       out.image_url = await upload("jpg", cover, "image/jpeg");
       out.music_track = track.file;
       log(`story video uploaded (${(video.length / 1e6).toFixed(1)} MB) ♪ ${track.title}`, out.video_url);
     } else {
-      out.image_url = await upload("jpg", await renderer.render(req), "image/jpeg");
+      let image: Buffer;
+      if (classicDesign()) image = await renderer.render(req);
+      else if (post.post_type === "story") {
+        const r = await renderStory(sb, input);
+        image = r.cover;
+        out.design = withPlan(copy, r.plan);
+      } else {
+        const r = await renderFeed(sb, input);
+        image = r.image;
+        out.design = withPlan(copy, r.plan);
+      }
+      out.image_url = await upload("jpg", image, "image/jpeg");
       log("image uploaded", out.image_url);
     }
   }
@@ -370,7 +397,7 @@ export async function buildReelAssets(
   keepCaption = false,
   precomputed?: CaptionJson,
   /** Manual posts: `fixed` = the owner's own text (no model call); `track` = the chosen music. */
-  manual: { fixed?: { design: Required<DesignText>; caption?: string | null }; track?: Track } = {},
+  manual: { fixed?: { design: DesignCopy; caption?: string | null }; track?: Track; look?: LookMode } = {},
 ): Promise<Partial<SocialPostRow>> {
   const categoryAr = cats.get(product.category)?.label_ar ?? "";
   const ctaIndex = product.price_on_request ? POR_CTA_INDEX : await pickCtaIndex(sb, post.scheduled_at ?? null, post.id);
@@ -391,24 +418,34 @@ export async function buildReelAssets(
   const imgs = sortedImages(product);
   const track = manual.track ?? (await chooseTrack(sb, post.scheduled_at ?? null, post.id));
   const music = await trackFile(sb, track);
-  const musicStart = musicStartFor(track, musicIndex, REEL_SECONDS);
+  const musicStart = musicStartFor(track, musicIndex, classicDesign() ? REEL_SECONDS : reelSeconds(track.bpm));
   log(`reel «${product.name_ar}» ♪ ${track.title} (${track.bpm} bpm, +${musicStart.toFixed(2)}s)`);
-  const { video, cover, timing } = await renderer.render(
-    {
-      nameAr: product.name_ar,
-      categoryAr,
-      price: price.current,
-      oldPrice: price.old,
-      priceFrom: price.from,
-      photoUrls: imgs,
-      removeBg: (await loadRemoveBgIds(sb)).has(product.id),
-      text: res.design,
-      storeUrl: settings.store_url,
-    },
-    music,
-    musicStart,
-    track.bpm,
-  );
+  let video: Buffer, cover: Buffer, seconds: number;
+  let design: SocialPostRow["design"] = res.design;
+  if (classicDesign()) {
+    const classic = await renderer.render(
+      {
+        nameAr: product.name_ar,
+        categoryAr,
+        price: price.current,
+        oldPrice: price.old,
+        priceFrom: price.from,
+        photoUrls: imgs,
+        removeBg: (await loadRemoveBgIds(sb)).has(product.id),
+        text: res.design,
+        storeUrl: settings.store_url,
+      },
+      music,
+      musicStart,
+      track.bpm,
+    );
+    ({ video, cover } = classic);
+    seconds = classic.timing.seconds;
+  } else {
+    const r = await renderReel(sb, { id: post.id, type: "reel", scheduledAt: post.scheduled_at, product, text: res.design, storeUrl: settings.store_url, ...look(post.design, manual.look) }, track.bpm, { file: music, start: musicStart });
+    ({ video, cover, seconds } = r);
+    design = withPlan(res.design, r.plan);
+  }
   const day = new Date().toISOString().slice(0, 10);
   const base = `${day}/${post.id}-${Date.now()}`;
   const up = async (ext: string, body: Buffer, contentType: string) => {
@@ -418,8 +455,8 @@ export async function buildReelAssets(
   };
   const video_url = await up("mp4", video, "video/mp4");
   const image_url = await up("jpg", cover, "image/jpeg");
-  log(`reel uploaded (${(video.length / 1e6).toFixed(1)} MB, ${timing.seconds.toFixed(1)}s)`, video_url);
-  return { video_url, image_url, music_track: track.file, ...(keepCaption || manual.fixed ? {} : { caption_full: res.caption }), design: res.design };
+  log(`reel uploaded (${(video.length / 1e6).toFixed(1)} MB, ${seconds.toFixed(1)}s)`, video_url);
+  return { video_url, image_url, music_track: track.file, ...(keepCaption || manual.fixed ? {} : { caption_full: res.caption }), design };
 }
 
 /** Builds a carousel: hero design slide + extra product photos + a details slide, all 1080×1350 (4:5), plus the full caption. */
@@ -454,47 +491,55 @@ export async function buildCarouselAssets(
         { mode: "full", avoid: await loadAvoidHints(sb, product.id, post.angle, post.id), recent: await loadRecentTexts(sb, post.id, product.id), label: `carousel ${product.name_ar.slice(0, 18)}`, tagPicker: picker },
         ctaIndex,
       );
-  const imgs = sortedImages(product);
-  const extra = imgs.slice(1, 4); // up to 3 more photos → 3–5 slides in total
-  const total = 1 + extra.length + 1;
-  const price = effectivePrice(product);
-  const hero = await renderer.render({
-    type: "feed", // same 1080×1350 design as a feed post
-    angle: post.angle,
-    nameAr: product.name_ar,
-    categoryAr,
-    price: price.current,
-    oldPrice: price.old,
-    priceFrom: price.from,
-    photoUrl: imgs[0],
-    text: res.design,
-    storeUrl: settings.store_url,
-    removeBg: (await loadRemoveBgIds(sb)).has(product.id),
-    swipeCue: true,
-  });
-  const buffers: Buffer[] = [hero];
-  for (const [i, url] of extra.entries()) {
-    buffers.push(await renderPhotoSlide(renderer, { photoUrl: url, nameAr: product.name_ar, index: i + 1, total, storeUrl: settings.store_url, variant: i + 1, flowIn: i === 0 }));
-  }
-  const options = [
-    ...product.product_sizes.map((x) => x.label),
-    ...product.product_colors.map((c) => c.label_ar),
-    ...product.product_quantities.map((q) => `${q.label_ar} — ${q.price} TL`),
-  ];
-  buffers.push(
-    await renderDetailsSlide(renderer, {
+  const buffers: Buffer[] = [];
+  let design: SocialPostRow["design"] = res.design;
+  if (classicDesign()) {
+    const imgs = sortedImages(product);
+    const extra = imgs.slice(1, 4); // up to 3 more photos → 3–5 slides in total
+    const total = 1 + extra.length + 1;
+    const price = effectivePrice(product);
+    const hero = await renderer.render({
+      type: "feed", // same 1080×1350 design as a feed post
+      angle: post.angle,
       nameAr: product.name_ar,
       categoryAr,
       price: price.current,
       oldPrice: price.old,
       priceFrom: price.from,
-      details: res.details.length ? res.details : [],
-      options,
-      index: total - 1,
-      total,
+      photoUrl: imgs[0],
+      text: res.design,
       storeUrl: settings.store_url,
-    }),
-  );
+      removeBg: (await loadRemoveBgIds(sb)).has(product.id),
+      swipeCue: true,
+    });
+    buffers.push(hero);
+    for (const [i, url] of extra.entries()) {
+      buffers.push(await renderPhotoSlide(renderer, { photoUrl: url, nameAr: product.name_ar, index: i + 1, total, storeUrl: settings.store_url, variant: i + 1, flowIn: i === 0 }));
+    }
+    const options = [
+      ...product.product_sizes.map((x) => x.label),
+      ...product.product_colors.map((c) => c.label_ar),
+      ...product.product_quantities.map((q) => `${q.label_ar} — ${q.price} TL`),
+    ];
+    buffers.push(
+      await renderDetailsSlide(renderer, {
+        nameAr: product.name_ar,
+        categoryAr,
+        price: price.current,
+        oldPrice: price.old,
+        priceFrom: price.from,
+        details: res.details.length ? res.details : [],
+        options,
+        index: total - 1,
+        total,
+        storeUrl: settings.store_url,
+      }),
+    );
+  } else {
+    const r = await renderCarousel(sb, { id: post.id, type: "carousel", scheduledAt: post.scheduled_at, product, text: res.design, storeUrl: settings.store_url, details: res.details });
+    buffers.push(...r.slides);
+    design = withPlan(res.design, r.plan);
+  }
   const day = new Date().toISOString().slice(0, 10);
   const stamp = Date.now();
   const slides: string[] = [];
@@ -505,7 +550,7 @@ export async function buildCarouselAssets(
     slides.push(sb.storage.from(SOCIAL_BUCKET).getPublicUrl(path).data.publicUrl);
   }
   log(`carousel «${product.name_ar}»: ${slides.length} slides uploaded`);
-  return { slides, image_url: slides[0], ...(kept ? {} : { caption_full: res.caption, design: res.design }) };
+  return { slides, image_url: slides[0], design, ...(kept ? {} : { caption_full: res.caption }) };
 }
 
 export interface Renderers {

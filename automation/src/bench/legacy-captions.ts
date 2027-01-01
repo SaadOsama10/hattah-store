@@ -1,7 +1,7 @@
 // BASELINE (pre-optimisation) caption generation, kept only so bench-openai.ts can measure before/after. Do not use in the pipeline.
 import OpenAI from "openai";
 import { z } from "zod";
-import type { Angle, DesignText, ProductRecord, SocialSettings } from "../types.js";
+import type { Angle, DesignCopy, ProductRecord, SocialSettings } from "../types.js";
 import { effectivePrice } from "../products.js";
 import { siteDisplay, whatsappDisplay } from "../render/render.js";
 import { isDryRun, need } from "../env.js";
@@ -173,7 +173,7 @@ function stub(p: ProductRecord, angle: Angle, salt = 0): CaptionJson {
   };
 }
 
-export function placeholderDesign(p: ProductRecord, angle: Angle, salt = 0): Required<DesignText> {
+export function placeholderDesign(p: ProductRecord, angle: Angle, salt = 0): DesignCopy {
   const j = stub(p, angle, salt);
   return { headline: j.image_headline, subline: j.image_subline };
 }
@@ -216,7 +216,7 @@ ${hint ? `\nتنبيه من المحاولة السابقة: ${hint}\n` : ""}${r
 
 export interface CaptionResult {
   caption: string;
-  design: Required<DesignText>;
+  design: DesignCopy;
 }
 
 export function assembleCaption(c: CaptionJson, settings: SocialSettings, ctaIndex = 0): string {

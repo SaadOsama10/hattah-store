@@ -6,7 +6,7 @@ import sharp from "sharp";
 import { getCutoutDataUri } from "./cutout.js";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { buildHtml, type TemplateInput } from "./templates.js";
-import type { Angle, DesignText, PostType } from "../types.js";
+import type { Angle, DesignCopy, PostType } from "../types.js";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 
@@ -68,7 +68,7 @@ export interface RenderRequest {
   /** The price is a "starting from" figure (options with different prices). */
   priceFrom?: boolean;
   photoUrl: string;
-  text: Required<DesignText>;
+  text: DesignCopy;
   /** Store address printed on the image; falls back to SITE_URL / the default. */
   storeUrl?: string;
   /** Cut the product out of its photo (per-product option). */

@@ -50,3 +50,4 @@ backups/
 /automation/.env
 automation/previews/*.mp4
 automation/previews/sheet*.png
+/automation/preview-redesign/

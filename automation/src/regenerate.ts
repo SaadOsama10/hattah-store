@@ -62,12 +62,12 @@ try {
     } else if (post.post_type === "reel" || what === "to-reel") {
       const { count } = await sb.from("social_posts").select("id", { count: "exact", head: true }).eq("post_type", "reel");
       const fixed = what === "music" && post.design?.headline && post.design?.subline ? { design: { headline: post.design.headline as string, subline: post.design.subline as string }, caption: post.caption_full as string | null } : undefined;
-      assets = await buildReelAssets(sb, reelRenderer, settings, cats, { ...post, angle, design: null }, product, (count ?? 0) + [...postId].reduce((a, c) => a + c.charCodeAt(0), 0), what === "to-reel", undefined, { track, fixed }); // varied track per reel
+      assets = await buildReelAssets(sb, reelRenderer, settings, cats, { ...post, angle }, product, (count ?? 0) + [...postId].reduce((a, c) => a + c.charCodeAt(0), 0), what === "to-reel", undefined, { track, fixed, look: what === "music" ? "keep" : "change" }); // varied track per reel
     } else {
       assets = await buildPostAssets(sb, renderer, settings, cats, { ...post, angle, design }, product, {
         image,
         caption,
-      }, undefined, { firstPhoto: !!manual, track });
+      }, undefined, { firstPhoto: !!manual, track, look: what === "music" ? "keep" : what === "swap" ? undefined : "change" });
     }
     const patch: Record<string, unknown> = { ...assets, product_id: productId, angle, error: null, attempts: 0 };
     if (post.status === "failed") patch.status = "draft";

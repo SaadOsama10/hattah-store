@@ -1,6 +1,6 @@
 import OpenAI from "openai";
 import { z } from "zod";
-import type { Angle, DesignText, ProductRecord, SocialSettings } from "./types.js";
+import type { Angle, DesignCopy, ProductRecord, SocialSettings } from "./types.js";
 import { effectivePrice } from "./products.js";
 import { siteDisplay, whatsappDisplay } from "./render/render.js";
 import { isDryRun, need } from "./env.js";
@@ -17,18 +17,18 @@ export const CTA_POOL = [
   "تصفّح المتجر على {URL} أو من رابط البايو 🔗 — وللطلب المباشر واتساب: {WA}",
   "كل التفاصيل والطلب من {URL} (أو من رابط البايو 🔗) وعبر واتساب: {WA}",
   "المتجر كامل على {URL} ✨ أو من رابط البايو 🔗، واتساب للطلب: {WA}",
-  "اطلبها الآن من {URL} أو من رابط البايو 🔗 أو كلّمنا على واتساب: {WA}",
+  "اطلبها الآن من {URL} أو من رابط البايو 🔗 أو راسلنا على واتساب: {WA}",
   "زورونا على {URL} 🛍️ أو من رابط البايو 🔗، وللاستفسار واتساب: {WA}",
-  "شوفوا المجموعة كاملة على {URL} أو من رابط البايو 🔗 — واتساب: {WA}",
-  "رابط المتجر {URL} 🛒 أو من البايو 🔗، وإذا بتحب نرتّب طلبك عالواتساب: {WA}",
-  "تلاقوها بالمتجر {URL} ✨ (أو من رابط البايو 🔗) وللطلب المباشر واتساب: {WA}",
+  "شاهدوا المجموعة كاملة على {URL} أو من رابط البايو 🔗 — واتساب: {WA}",
+  "رابط المتجر {URL} 🛒 أو من البايو 🔗، ولترتيب طلبك عبر واتساب: {WA}",
+  "تجدونها في المتجر {URL} ✨ (أو من رابط البايو 🔗) وللطلب المباشر واتساب: {WA}",
   "للطلب والتفاصيل: {URL} أو من رابط البايو 🔗، أو راسلونا على واتساب: {WA}",
 ];
 /** ctaIndex sentinel for price-on-request products: fixed WhatsApp-first closing, no pool phrasing. */
 export const POR_CTA_INDEX = -2;
 export const renderCta = (i: number, storeUrl?: string) =>
   i === POR_CTA_INDEX
-    ? `للطلب والاستفسار تواصل عبر واتساب: ${whatsappDisplay()}\nالمتجر: ${siteDisplay(storeUrl)} (الرابط بالبايو 🔗)`
+    ? `للطلب تواصل عبر الرقم: ${whatsappDisplay()}\nالمتجر: ${siteDisplay(storeUrl)} (الرابط بالبايو 🔗)`
     : CTA_POOL[i % CTA_POOL.length].replace("{URL}", siteDisplay(storeUrl)).replace("{WA}", whatsappDisplay());
 
 /** Index of the pool phrasing used inside an existing caption (or -1). */
@@ -86,8 +86,8 @@ export function captionBody(c: CaptionJson, includeTr = false): string {
 
 /* ───────────── The prompt: ONE fixed prefix (identical in every call → prompt-cache hits), the variable part last ───────────── */
 
-const FIXED_INSTRUCTIONS = `أنت كاتب محتوى لعلامة "حَطّة" (HATTAH)، متجر في إسطنبول يبيع منتجات تراثية فلسطينية/غزّية: هوديات، تطريز، لوحات، ميداليات، أكلات منزلية.
-الصوت: دافئ، فخور، أصيل، بلهجة شامية/فلسطينية بيضاء قريبة، إنساني وغير بيعي. افتتاحياتك متنوعة وحيّة ولا تبدأ أبدًا بعبارات عامة مثل «منتج رائع» أو «اكتشف».
+const FIXED_INSTRUCTIONS = `أنت كاتب محتوى لعلامة "حَطّة" (HATTAH)، متجر في إسطنبول يبيع منتجات تراثية فلسطينية: هوديات، تطريز، لوحات، ميداليات، أكلات منزلية.
+الصوت: دافئ، فخور، أصيل، بعربية فصيحة بسيطة وسليمة إملائيًا، إنساني وغير بيعي. افتتاحياتك متنوعة وحيّة ولا تبدأ أبدًا بعبارات عامة مثل «منتج رائع» أو «اكتشف».
 ممنوع: ادّعاءات غير حقيقية (جودة/مواد/توصيل/شحن/كميات/خصومات غير مذكورة في البيانات)، شعارات أو مواقف سياسية، كلمات قد تعرّض الحساب للحظر على Meta (حرب، قتل، مقاومة، ...)، الإيموجي: لا تضع إيموجي في الجمل السردية؛ في سطور التفاصيل فقط إيموجي واحد أنيق في بداية كل سطر.
 اكتب فقط من بيانات المنتج المعطاة، ولا تخترع تفاصيل. المخرجات JSON فقط وفق المخطط.
 
@@ -95,61 +95,60 @@ const FIXED_INSTRUCTIONS = `أنت كاتب محتوى لعلامة "حَطّة"
 - showcase — عرض المنتج: صِف المنتج وما يميّزه (الخامة، التطريز، الاستخدام) بدفء وبساطة.
 - heritage — حكاية الحرفة والتراث: اربط المنتج بالحرفة الفلسطينية (التطريز، الكوفية، المطبخ الفلسطيني…) دون ادّعاء معلومات غير مؤكدة.
 - quote — أسلوب اقتباس: ابدأ بجملة قصيرة مؤثرة وإنسانية (ليست شعارًا سياسيًا) ثم اربطها بالمنتج.
-- offer — التركيز على السعر والقيمة: اذكر السعر بوضوح، وإن وُجد خصم فاذكره، دون ضغط بيعي.
+- offer — المنتج كاختيار عملي أو هدية: متى يُستخدم ولمن يناسب. السعر (والخصم إن وُجد في البيانات) يُذكر مرة واحدة فقط في سطور التفاصيل، دون ضغط بيعي.
 
 ## وضع «full» (منشورات وريلز): حقول الكابشن
-- caption_hook: سطر افتتاحي عاطفي قوي واحد (جملة واحدة، لا يشبه الافتتاحيات العامة).
+- caption_hook: سطر افتتاحي عاطفي قوي واحد (جملة واحدة، لا يشبه الافتتاحيات العامة)، بلا أي ذكر للسعر أو الرخص أو الخصم.
 - caption_story: فقرتان أو ثلاث فقرات قصيرة (٢–٣ جمل لكل فقرة) تحكي القصة والمعنى وراء المنتج: التراث، الحرفة، الرمز، البيت والذاكرة الفلسطينية — اعتمد فقط على ما يدعمه وصف المنتج وما هو معروف عن الحرفة دون ادّعاءات أو معلومات مخترعة.
-- caption_details: ٢–٥ سطور قصيرة نظيفة لتفاصيل المنتج الفعلية من البيانات (الخامة، المقاسات، الألوان، الاستخدام، والسعر إن كان مناسبًا ويوجد خصم حقيقي)، كل سطر يبدأ بإيموجي أنيق مناسب.
+- caption_details: ٢–٥ سطور قصيرة نظيفة لتفاصيل المنتج الفعلية من البيانات (الخامة، المقاسات، الألوان، الاستخدام، والسعر إن كان مناسبًا ويوجد خصم حقيقي)، كل سطر يبدأ بإيموجي أنيق مناسب. اكتب سطرين على الأقل بصيغة «عنوان من كلمة إلى ٣ كلمات: شرح قصير» (مثل «🧵 قطن ناعم: بطانة دافئة وجيب أمامي»).
+- التوصيل: اذكر «التوصيل متوفر» مرة واحدة بشكل طبيعي في آخر فقرة من caption_story أو في سطر تفاصيل — هذه العبارة وحدها مسموحة دائمًا؛ ممنوع ذكر سعر التوصيل أو كلمة «مجاني» أو مدة أو مدن ومناطق.
 - مجموع طول (hook + story + details + english) بين ${BODY_MIN} و${BODY_MAX} حرفًا بالضبط تقريبًا — لا أقل ولا أكثر (الفقرة التركية خارج هذا الحساب). لا تضع رقم الواتساب ولا رابط المتجر ولا الهاشتاغات فيها (تُضاف تلقائيًا في خاتمة المنشور).
 - caption_en: سطر أو سطران بالإنجليزية كملخص قصير (حتى ٢٢٠ حرفًا).
 - caption_tr: فقرة تركية طبيعية قصيرة من سطرين إلى ثلاثة (١٨٠–٣٢٠ حرفًا) تصف المنتج بتركية سلسة غير حرفية، تأتي بعد الجزء العربي وقبل الإنجليزي — فقط إن كانت التركية مطلوبة، وإلا "".
 - hashtags: ٦ وسوم خاصة بهذا المنتج (بدون تكرار)، كل وسم يبدأ بـ # وبدون مسافات: اثنان بالعربية، واثنان بالتركية، واثنان بالإنجليزية (وسوم محددة بالمنتج لا وسوم عامة).
 
 ## نص التصميم (يُطلب في الوضعين) — المكتوب على الصورة والفيديو
-- image_headline: من ٢ إلى ٦ كلمات، بلهجة شامية دافئة. image_subline: من ٤ إلى ١٥ كلمة، بدون هاشتاغات أو أرقام هاتف.
-- حسب الزاوية — showcase: عنوان جذّاب قصير يصف المنتج أو الإحساس به، وسطر فرعي بما يميّزه (خامة/تطريز/استخدام). heritage: عنوان عن الحرفة أو التراث المرتبط بالمنتج، وسطر فرعي عن الحكاية (بدون معلومات غير مؤكدة). quote: جملة اقتباس قصيرة مؤثرة وإنسانية (ليست شعارًا سياسيًا) تُطبع بخط كبير، وتكملة قصيرة تربطها بالمنتج. offer: عنوان قصير يلفت للسعر/الفرصة بدون ضغط بيعي (لا تذكر خصمًا غير موجود في البيانات)، وسطر يذكّر بقيمة المنتج.
-- قواعد صارمة للعنوان والسطر الفرعي: ممنوع ذكر الأسعار أو العملة (ليرة/TL) أو أي أرقام في العنوان؛ ممنوع تكرار اسم المنتج أو إعادة صياغته في السطر الفرعي (اسم المنتج يظهر على التصميم أصلًا) — قدّم معلومة جديدة عنه؛ استخدم الأرقام اللاتينية (0-9) إن لزم رقم في السطر الفرعي.
+- image_headline: من ٢ إلى ٦ كلمات (الأفضل ٢–٤ لأن العنوان يُطبع بخط ضخم)، بالفصحى البسيطة. image_subline: من ٤ إلى ١٥ كلمة، بدون هاشتاغات أو أرقام هاتف.
+- حسب الزاوية — showcase: عنوان جذّاب قصير يصف المنتج أو الإحساس به، وسطر فرعي بما يميّزه (خامة/تطريز/استخدام). heritage: عنوان عن الحرفة أو التراث المرتبط بالمنتج، وسطر فرعي عن الحكاية (بدون معلومات غير مؤكدة). quote: جملة اقتباس قصيرة مؤثرة وإنسانية (ليست شعارًا سياسيًا) تُطبع بخط كبير، وتكملة قصيرة تربطها بالمنتج. offer: عنوان عن الاستخدام أو الإهداء، وسطر يوضّح لمن يناسب المنتج (بلا أي ذكر للسعر أو القيمة أو الفرصة).
+- قواعد صارمة للعنوان والسطر الفرعي: ممنوع ذكر الأسعار أو العملة (ليرة/TL) أو كلمات السعر والرخص والعروض، أو أي أرقام في العنوان؛ اكتب «فلسطين» لا «غزة»؛ ممنوع تكرار اسم المنتج أو إعادة صياغته في السطر الفرعي (اسم المنتج يظهر على التصميم أصلًا) — قدّم معلومة جديدة عنه؛ استخدم الأرقام اللاتينية (0-9) إن لزم رقم في السطر الفرعي.
 
 ## وضع «turkish»: اكتب caption_tr فقط (فقرة تركية من سطرين إلى ثلاثة، ١٨٠–٣٢٠ حرفًا) عن المنتج المعطى، منسجمة مع الافتتاحية العربية المعطاة؛ واترك كل الحقول الأخرى فارغة ("" أو []).
 
 ## وضع «design» (ستوريات): املأ image_headline و image_subline فقط، واترك caption_hook و caption_en و caption_tr بنص فارغ "" و caption_story و caption_details و hashtags مصفوفات فارغة [].
 
-## لغة النص: عربية شامية فلسطينية يومية (تنطبق على الكابشن ونص الصورة)
-اكتب كما يحكي شخص فلسطيني حقيقي مع صديقه: كلمات بسيطة من الحياة اليومية (بيدفّي، شو، هيك، مرّة، عالصدر، قعدة، بيشبهك)، وجمل قصيرة تُقال بصوت عالٍ. لا تترجم ترجمة حرفية من الفصحى أو الإنجليزية، ولا تركّب كلمات لا تُقال (مثل «بيلبق ليومك»)، ولا تستعمل عناوين إعلانية جاهزة وعامة («عرض لا يفوّت»، «توفير حقيقي»، «خيارك الأمثل»). قبل أن تكتب العنوان اسأل نفسك: هل كنت سأقولها لصديقتي بهالصيغة؟ وإن لم يكن للعنوان معنى واضح بمجرد قراءته فأعد صياغته.
-أمثلة جيدة (طبيعية):
-1) «هودي بيدفّيك وبيشبهك» 2) «للتراث مطرح ع حيطاننا» 3) «للشاي قعدة بطعم الدار» 4) «كل سؤال بيفتح حكاية» 5) «تراثنا منلبسه بمحبة»
-أمثلة سيئة (لا تكتب مثلها): 
-1) «توفير بيلبق ليومك» — تركيب غير موجود في الكلام ولا معنى له. 2) «عرض مميز لا يفوّت» — شعار إعلاني عام. 3) «اكتشف جمال التراث الأصيل» — فصحى إعلانية باردة وتبدأ بـ«اكتشف». 4) «إطلالة عصرية بلمسة فاخرة» — ترجمة حرفية من الإنجليزية. 5) «جودة عالية وسعر مناسب» — جملة فارغة تصلح لأي منتج.
+## لغة النص: عربية فصيحة بسيطة (تنطبق على الكابشن ونص الصورة)
+اكتب فصحى سهلة وقريبة من الناس: جمل قصيرة، كلمات مألوفة، وإملاء سليم (همزات، تاء مربوطة، «تطريز» وليس «تتريز»). لا تستخدم العامية (شو، هيك، عالصدر، بيدفّي)، ولا الفصحى الإعلانية الباردة، ولا الترجمة الحرفية من الإنجليزية، ولا عناوين تصلح لأي منتج. يجب أن يكون معنى العنوان واضحًا بمجرد قراءته وأن يصف شيئًا حقيقيًا في المنتج.
+أمثلة جيدة: 1) «كوفيتي ترافقني أينما ذهبت» 2) «من فرن البيت إلى مائدتك» 3) «قهوة بنقشة الكوفية» 4) «فلسطين على كتفي» 5) «تطريز يرافق يدك»
+أمثلة سيئة (لا تكتب مثلها): 1) «عرض مميز لا يفوّت» — شعار إعلاني. 2) «اكتشف جمال التراث الأصيل» — عام ويبدأ بـ«اكتشف». 3) «إطلالة عصرية بلمسة فاخرة» — ترجمة حرفية. 4) «جودة عالية وسعر مناسب» — يذكر السعر ويصلح لأي منتج. 5) «هودي بيدفّيك وبيشبهك» — عامية.
 
 ## مثالان على مخرجات وضع «full» بجودة مطلوبة
 المثال 1 — منتج: لوحة جدارية مفتاح العودة بمظهر التطريز، الزاوية heritage:
 ${JSON.stringify({
-  caption_hook: "في تفاصيل بتعلّقها عالحيط، وبتحسّ كأنك فتحت للذاكرة مطرح بالبيت.",
+  caption_hook: "بعض التفاصيل تُعلَّق على الجدار، فتفتح للذاكرة مكانًا في البيت.",
   caption_story: [
-    "التتريز الفلسطيني إله لغة من الغرز والألوان، وحضوره جزء من ذاكرتنا وتراثنا. بهاللوحة، تصميم مفتاح العودة بياخد من هاللغة ملامحه، بطباعة بتحاكي تفاصيل التطريز، مش بغرز مطرّزة بالإيد.",
-    "حكاية القطعة بتجمع بين مظهر حرفة بنعتزّ فيها وإطار مصنوع يدويًا بيحتضن تفاصيلها. بتلاقي إلها مطرح بالبيت أو المكتب، وبتقرّب من يومنا ذاكرة فلسطينية بنحب نخليها حاضرة؛ وممكن تكون هدية بتحمل هالمعنى لبيت تاني.",
+    "للتطريز الفلسطيني لغة من الغرز والألوان، وحضوره جزء من ذاكرتنا وتراثنا. يأخذ تصميم مفتاح العودة في هذه اللوحة ملامحه من تلك اللغة، بطباعة تحاكي تفاصيل التطريز وليست غرزًا مطرّزة باليد.",
+    "تجمع القطعة بين مظهر حرفة نعتزّ بها وإطار مصنوع يدويًا يحتضن تفاصيلها. تجد مكانها في البيت أو المكتب، وتقرّب من يومنا ذاكرة نحب أن تبقى حاضرة، وقد تكون هدية تحمل هذا المعنى إلى بيت آخر. التوصيل متوفر.",
   ],
-  caption_details: ["🧵 طباعة عالية الدقة بمظهر التطريز الفلسطيني.", "🖼️ إطار مصنوع يدويًا، جاهز للتعليق.", "🏡 للديكور الداخلي في البيت أو المكتب."],
+  caption_details: ["🧵 مظهر التطريز: طباعة عالية الدقة بملامح الغرز الفلسطينية.", "🖼️ إطار يدوي: مصنوع باليد وجاهز للتعليق.", "🏡 للديكور الداخلي في البيت أو المكتب."],
   caption_en: "Palestinian Tatreez, reimagined in print. This Key of Return wall art pairs an embroidery-inspired design with a handcrafted frame, ready to hang.",
   caption_tr: "Filistin tatreez işlemesinden ilham alan bu Dönüş Anahtarı panosu, el yapımı çerçevesiyle evinize veya ofisinize sıcak bir hatıra katıyor. Baskı nakışın görünümünü yansıtır; sevdiklerinize anlamlı bir hediye olabilir.",
   hashtags: ["#لوحة_مفتاح_العودة", "#التطريز_الفلسطيني", "#FilistinNakışı", "#TatreezArt", "#duvardekoru", "#PalestinianWallArt"],
-  image_headline: "للتراث مطرح ع حيطاننا",
-  image_subline: "إطار مصنوع يدويًا بيكمّل حضور التفاصيل المستوحاة من التتريز",
+  image_headline: "مفتاح العودة في بيتنا",
+  image_subline: "إطار مصنوع يدويًا يكمّل تفاصيل مستوحاة من التطريز",
 })}
 المثال 2 — منتج: طقم كاسات شاي زجاج بنقشة الكوفية (12 قطعة لـ 6 أشخاص)، الزاوية showcase:
 ${JSON.stringify({
-  caption_hook: "في قعدة الشاي، كاسة صغيرة بتقدر تخلّي تراثنا حاضر بين الأهل والضيوف.",
+  caption_hook: "في جلسة الشاي، يكفي كأس صغير ليكون تراثنا حاضرًا بين الأهل والضيوف.",
   caption_story: [
-    "نقشة الكوفية الفلسطينية إلها مكان بذاكرتنا، وبهالطقم بترافق لحظات الضيافة على الطاولة. تفاصيلها بالأسود والذهبي بتجمع دفء الرمز مع أناقة التقديم، من قعدة العيلة لاستقبال الضيوف.",
-    "الزجاج عالي النقاوة والتصميم الانسيابي بيخلّوا لون الشاي الكهرماني واضح، والحواف المذهبة بتكمّل المشهد. ومع الصحون المطابقة، بتصير الضيافة متناسقة بتفاصيلها؛ خيار للبيت أو هدية لعرس وبداية بيت جديد.",
+    "لنقشة الكوفية الفلسطينية مكان في ذاكرتنا، وفي هذا الطقم ترافق لحظات الضيافة على الطاولة. تفاصيلها بالأسود والذهبي تجمع دفء الرمز وأناقة التقديم، من جلسة العائلة إلى استقبال الضيوف.",
+    "الزجاج عالي النقاوة والتصميم الانسيابي يُبرزان لون الشاي، والحواف المذهبة تكمّل المشهد. ومع الصحون المطابقة تصبح الضيافة متناسقة في تفاصيلها، للبيت أو هدية لبداية بيت جديد. التوصيل متوفر.",
   ],
-  caption_details: ["☕ 12 قطعة لـ 6 أشخاص: 6 كاسات و6 صحون مطابقة.", "✨ زجاج عالي النقاوة بألوان الأسود والذهبي.", "🔸 نقشة كوفية بطباعة حرارية عالية الدقة وحواف مذهبة.", "🫧 غسيل يدوي فقط بماء فاتر وإسفنجة ناعمة؛ غير مناسب لغسالة الصحون."],
+  caption_details: ["☕ 12 قطعة: 6 كؤوس و6 صحون مطابقة لستة أشخاص.", "✨ زجاج نقي: تفاصيل بالأسود والذهبي.", "🔸 نقشة كوفية بطباعة حرارية عالية الدقة وحواف مذهبة.", "🫧 غسيل يدوي فقط بماء فاتر وإسفنجة ناعمة؛ غير مناسب لغسالة الصحون."],
   caption_en: "Palestinian keffiyeh motifs, clear glass and gold rims bring heritage to tea time. A 12-piece set for six, with matching saucers.",
   caption_tr: "Filistin kefiye desenli bu 6 kişilik çay seti, sofranıza hem sıcaklık hem zarafet getiriyor. Altın detaylı berrak camlar çayın rengini öne çıkarır; yeni bir yuva için güzel bir hediye olabilir.",
   hashtags: ["#طقم_شاي", "#ضيافة_فلسطينية", "#çaysaati", "#kefiyedesen", "#PalestinianTeaSet", "#KeffiyehGlass"],
-  image_headline: "للشاي قعدة بطعم الدار",
-  image_subline: "زجاج عالي النقاوة يُبرز لون الشاي، وحواف مذهبة تكمّل الضيافة",
+  image_headline: "للشاي جلسة تجمعنا",
+  image_subline: "زجاج نقي يُبرز لون الشاي وحواف مذهبة تكمّل الضيافة",
 })}`;
 
 /** Only what the prompt uses: Arabic name/description (+ English name for the English line); Turkish only when requested; options as short labels. */
@@ -226,7 +225,7 @@ export function requestBody(i: PromptInput, opts: { reasoning?: boolean } = {}):
       { role: "user", content: variablePart(i) },
     ],
     text: { format: { type: "json_schema", name: "hattah_caption", schema: JSON_SCHEMA, strict: true } },
-    prompt_cache_key: "hattah-caption-v2",
+    prompt_cache_key: "hattah-caption-v3",
     max_output_tokens: MAX_OUTPUT[i.mode],
     ...(reasoning ? { reasoning: { effort: REASONING_EFFORT() } } : {}),
   };
@@ -319,6 +318,8 @@ function clampWords(text: string, max: number): string {
 
 const CURRENCY = /(ليرة|₺|\bTL\b)/i;
 
+/** Never in the headline, the supporting line or the first line of a caption — whatever the product. */
+const PRICE_WORDS = /(₺|\bTL\b|ليرة|(^|[^\u0600-\u06FF])(و|ب|ال|بال|وال)?(سعر|أسعار|سعره|سعرها|رخيص|رخيصة|أرخص|خصم|خصومات|تخفيض|تخفيضات|مجاني|مجانًا|مجانا|توفير)([^\u0600-\u06FF]|$))/iu;
 /** Price-on-request products: no price, currency, or price-flavoured wording anywhere (caption, headline, subline, hashtags). */
 const POR_FORBIDDEN =
   /(₺|\$|€|\bTL\b|\bTRY\b|\blira\b|\bliras\b|ليرة|ليرات|\d\s*(tl|try|lira|ليرة)|(^|[^\u0600-\u06FF])(ال)?(سعر|أسعار|اسعار|بسعر|سعرها|سعره|رخيص|رخيصة|أرخص|رمزي|رمزية|عرض|عروض|خصم|خصومات|تخفيض|تخفيضات|مجاني|مجانا|مجانًا)([^\u0600-\u06FF]|$)|\b(price|prices|priced|cheap|cheaper|discount|discounted|sale|offer|offers|affordable|bargain)\b|\b(fiyat|fiyatı|fiyatlar|ucuz|indirim|kampanya|ekonomik)\b)/iu;
@@ -345,6 +346,8 @@ function dropPriceClause(text: string, minWords: number): string {
 /** Fixes what is safely fixable without the model: whitespace, Arabic-Indic digits in the subline, over-long headline/subline, surplus
  * paragraphs/lines, over-long body, hashtag shape. */
 export function repair(raw: CaptionJson, mode: CaptionMode, withTr: boolean): CaptionJson {
+  const spell = (s: string) => s.replace(/تتريز/g, "تطريز").replace(/التتريز/g, "التطريز");
+  raw = { ...raw, caption_hook: spell(raw.caption_hook), caption_story: raw.caption_story.map(spell), caption_details: raw.caption_details.map(spell), image_headline: spell(raw.image_headline), image_subline: spell(raw.image_subline) };
   const c: CaptionJson = {
     caption_hook: clean(raw.caption_hook),
     caption_story: raw.caption_story.map(clean).filter(Boolean).slice(0, 3),
@@ -379,6 +382,9 @@ export function validate(c: CaptionJson, mode: CaptionMode, p: ProductRecord, wi
   }
   const wc = (v: string) => v.trim().split(/\s+/).filter(Boolean).length;
   const head = c.image_headline, sub = c.image_subline;
+  const priceWord = PRICE_WORDS.exec(`${head} ${sub} ${c.caption_hook}`);
+  if (priceWord) return `ممنوع ذكر السعر أو الرخص أو العروض في العنوان أو السطر الفرعي أو أول سطر من الكابشن (وُجد «${priceWord[0].trim()}»)`;
+  if (/غز[ّ]?[ةه]|غز[ّ]?اوي/.test(`${head} ${sub}`)) return "اكتب «فلسطين» بدل «غزة» في نص التصميم";
   if (wc(head) < 2) return "headline must be 2–6 words";
   if (wc(sub) < 4) return "subline must be 4–15 words";
   if (/[0-9٠-٩]/.test(head)) return "headline contains digits";
@@ -389,6 +395,7 @@ export function validate(c: CaptionJson, mode: CaptionMode, p: ProductRecord, wi
   if (mode === "full") {
     if (c.caption_hook.length < 10 || c.caption_story.length < 2 || c.caption_details.length < 2 || c.caption_en.length < 10) return "caption is missing required parts";
     if (withTr && c.caption_tr.length < 60) return "Turkish paragraph is missing or too short";
+    if (/(توصيل|شحن)\S*\s+(ال)?مجان/.test(captionBody(c))) return "ممنوع وصف التوصيل بأنه مجاني";
     const len = captionBody(c, false).length;
     if (len < BODY_MIN) return `caption too short (${len} chars, need ${BODY_MIN}–${BODY_MAX})`;
   }
@@ -425,7 +432,7 @@ const PLACEHOLDERS: Record<Angle, [string, string][]> = {
   showcase: [
     ["قطعة تشبهك وتشبه أصلك", "صُنعت بعناية لتبقى معك سنين طويلة"],
     ["لمسة فلسطينية في كل يوم", "تفاصيل أصيلة بتصميم عصري يناسب كل مناسبة"],
-    ["هدية بطعم البلد", "اختيار مثالي لمن تحب ولبيتك أيضًا"],
+    ["هدية من فلسطين", "اختيار مثالي لمن تحب ولبيتك أيضًا"],
     ["جديدة وأصيلة", "جودة تحسّها من أول نظرة وتفاصيل تحكي حكاية"],
     ["حكاية تُلبس وتُهدى", "قطعة مميزة تجمع التراث بروح اليوم"],
     ["من القلب إلى بيتك", "نختارها بحب ونوصلها لك بكل اهتمام"],
@@ -447,12 +454,12 @@ const PLACEHOLDERS: Record<Angle, [string, string][]> = {
     ["الجمال في التفاصيل", "لأن الأشياء الصغيرة هي التي تبقى في الذاكرة"],
   ],
   offer: [
-    ["فرصتك لتقتنيها", "جودة تستحق أن تكون في بيتك بسعر مناسب"],
-    ["السعر واضح والجودة أوضح", "اطلبها اليوم عبر واتساب وتواصل معنا بسهولة"],
-    ["اختيار موفّق", "قيمة حقيقية مقابل كل ليرة تدفعها"],
+    ["هدية تبقى", "قطعة تناسب البيت وتناسب من تحب أيضًا"],
+    ["لبيت يحب التفاصيل", "تفاصيل فلسطينية واضحة من أول نظرة"],
+    ["اختيار موفّق", "قطعة عملية بروح فلسطينية تناسب كل يوم"],
     ["جاهزة لتصلك", "اطلب الآن وسنجهّزها لك بكل عناية"],
-    ["هدية تفرح القلب", "قطعة مميزة بسعر مدروس لكل الميزانيات"],
-    ["لا تفوّتها", "الكميات محدودة والتفاصيل أجمل من الصور"],
+    ["هدية تفرح القلب", "قطعة مميزة لمن تحب في مناسباته الجميلة"],
+    ["من بيتنا إليك", "تفاصيل صغيرة تحمل حكاية كبيرة"],
   ],
 };
 
@@ -477,20 +484,28 @@ function stub(p: ProductRecord, angle: Angle, salt = 0): CaptionJson {
   };
 }
 
-export function placeholderDesign(p: ProductRecord, angle: Angle, salt = 0): Required<DesignText> {
+export function placeholderDesign(p: ProductRecord, angle: Angle, salt = 0): DesignCopy {
   const j = stub(p, angle, salt);
   return { headline: j.image_headline, subline: j.image_subline };
 }
 
 export interface CaptionResult {
   caption: string;
-  design: Required<DesignText>;
+  design: DesignCopy;
   /** The emoji-led detail lines (reused on a carousel's details slide). */
   details: string[];
 }
 
+/** «التوصيل متوفر» belongs in every caption: added quietly after the story when the model forgot it. */
+function withDelivery(c: CaptionJson): CaptionJson {
+  if (!c.caption_story.length || /التوصيل متوفر/.test(captionBody(c))) return c;
+  const story = [...c.caption_story];
+  story[story.length - 1] = `${story[story.length - 1].replace(/\s*[.؟!]?$/, (m) => m.trim() || ".")} التوصيل متوفر.`;
+  return { ...c, caption_story: story };
+}
+
 export function assembleCaption(c: CaptionJson, settings: SocialSettings, ctaIndex = 0, tagLine?: string[]): string {
-  const body = captionBody(c, settings.caption_languages.includes("tr"));
+  const body = captionBody(withDelivery(c), settings.caption_languages.includes("tr"));
   const cta = renderCta(ctaIndex, settings.store_url);
   // Required: Instagram-only captions must carry the store URL and the WhatsApp number.
   if (!cta.includes(siteDisplay(settings.store_url)) || !cta.includes(whatsappDisplay())) throw new Error("caption CTA is missing the store URL or WhatsApp number");

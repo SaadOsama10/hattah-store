@@ -21,7 +21,12 @@ export interface DesignText {
   headline?: string;
   /** ≤15 words, the supporting line. */
   subline?: string;
+  /** Composition and cloth colour the design was drawn with (src/render/design.ts) — this is what the rotation reads. */
+  comp?: string;
+  theme?: string;
 }
+/** The two texts printed on a design. */
+export type DesignCopy = Required<Pick<DesignText, "headline" | "subline">>;
 
 export interface SocialSettings {
   id: number;
